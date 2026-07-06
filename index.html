@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSF 衍射图样 · 像差仿真展示</title>
+<style>
+/* ═══════════════════════════════════════
+   Design tokens
+═══════════════════════════════════════ */
+:root{
+  --bg:#07090f;
+  --surface:#0d1117;
+  --card:#111827;
+  --card2:#161f2e;
+  --border:#1e2d42;
+  --border2:#253347;
+  --accent:#4fa3e8;
+  --accent2:#3ddc84;
+  --accent3:#f97316;
+  --accent4:#c084fc;
+  --accent5:#fb7185;
+  --text:#cfe2f3;
+  --text2:#8ba8c4;
+  --text3:#4d6a85;
+  --glow:rgba(79,163,232,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI','PingFang SC','Microsoft YaHei',system-ui,sans-serif;font-size:14px;line-height:1.6;overflow-x:hidden}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ── Nav ── */
+nav{
+  position:sticky;top:0;z-index:100;
+  background:rgba(7,9,15,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:0 28px;height:52px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.nav-logo{font-size:15px;font-weight:700;color:var(--accent);letter-spacing:.3px}
+.nav-logo span{color:var(--accent2)}
+.nav-links{display:flex;gap:4px}
+.nav-links a{
+  padding:5px 12px;border-radius:5px;font-size:12px;color:var(--text2);
+  text-decoration:none;transition:all .15s;
+}
+.nav-links a:hover{background:rgba(79,163,232,.1);color:var(--accent)}
+.nav-badge{
+  padding:2px 9px;border-radius:10px;font-size:10px;font-weight:700;
+  background:rgba(61,220,132,.1);color:var(--accent2);border:1px solid rgba(61,220,132,.25);
+  letter-spacing:.5px;
+}
+
+/* ── Hero ── */
+.hero{
+  padding:72px 40px 56px;text-align:center;
+  background:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(79,163,232,.12),transparent);
+  position:relative;overflow:hidden;
+}
+.hero::before{
+  content:'';position:absolute;inset:0;
+  background:url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%234fa3e8' fill-opacity='0.025'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events:none;
+}
+.hero-tag{
+  display:inline-block;padding:4px 14px;border-radius:20px;font-size:11px;font-weight:600;
+  background:rgba(79,163,232,.1);color:var(--accent);border:1px solid rgba(79,163,232,.25);
+  letter-spacing:.8px;text-transform:uppercase;margin-bottom:20px;
+}
+.hero h1{
+  font-size:clamp(26px,4vw,46px);font-weight:800;line-height:1.2;
+  background:linear-gradient(135deg,#e0f0ff 0%,var(--accent) 50%,var(--accent2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:16px;
+}
+.hero p{font-size:15px;color:var(--text2);max-width:620px;margin:0 auto 32px}
+.hero-stats{
+  display:flex;gap:32px;justify-content:center;flex-wrap:wrap;
+}
+.hero-stat{text-align:center}
+.hero-stat .n{font-size:28px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.hero-stat .l{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+
+/* ── Section ── */
+.section{padding:56px 32px;max-width:1280px;margin:0 auto}
+.section-hd{margin-bottom:32px}
+.section-hd h2{
+  font-size:22px;font-weight:700;color:var(--text);
+  display:flex;align-items:center;gap:10px;margin-bottom:6px;
+}
+.section-hd h2::before{
+  content:'';width:4px;height:22px;border-radius:2px;
+  background:linear-gradient(to bottom,var(--accent),var(--accent2));flex-shrink:0;
+}
+.section-hd p{font-size:13px;color:var(--text2);max-width:680px;line-height:1.7}
+
+/* ── Principle block ── */
+.principle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.principle-card{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;
+  padding:20px;position:relative;overflow:hidden;
+}
+.principle-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),var(--accent2));
+}
+.pc-icon{font-size:28px;margin-bottom:10px}
+.pc-title{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px}
+.pc-eq{
+  font-family:'Courier New',monospace;font-size:12px;
+  background:rgba(79,163,232,.06);border:1px solid rgba(79,163,232,.12);
+  border-radius:6px;padding:8px 10px;color:var(--text);line-height:1.9;margin-bottom:8px;
+}
+.pc-desc{font-size:12px;color:var(--text2);line-height:1.7}
+
+/* ── Simulator ── */
+.sim-wrapper{
+  background:var(--card);border:1px solid var(--border);border-radius:16px;
+  overflow:hidden;box-shadow:0 0 60px rgba(79,163,232,.06);
+}
+.sim-topbar{
+  background:var(--card2);border-bottom:1px solid var(--border);
+  padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+}
+.sim-topbar-left{display:flex;align-items:center;gap:10px}
+.sim-dot{width:10px;height:10px;border-radius:50%}
+.sim-title{font-size:13px;font-weight:600;color:var(--text)}
+.sim-badges{display:flex;gap:6px}
+.sim-badge{
+  padding:2px 8px;border-radius:8px;font-size:9.5px;font-weight:700;
+  letter-spacing:.5px;border:1px solid;
+}
+.sb-blue{color:var(--accent);border-color:rgba(79,163,232,.3);background:rgba(79,163,232,.07)}
+.sb-green{color:var(--accent2);border-color:rgba(61,220,132,.3);background:rgba(61,220,132,.07)}
+.sb-purple{color:var(--accent4);border-color:rgba(192,132,252,.3);background:rgba(192,132,252,.07)}
+
+.sim-body{display:flex;height:680px}
+
+/* Sidebar */
+.sim-sidebar{
+  width:260px;flex-shrink:0;border-right:1px solid var(--border);
+  overflow-y:auto;overflow-x:hidden;background:var(--card2);
+}
+.sim-sidebar::-webkit-scrollbar{width:3px}
+.sim-sidebar::-webkit-scrollbar-thumb{background:var(--border)}
+.ss-sec{padding:12px 14px;border-bottom:1px solid var(--border)}
+.ss-t{
+  font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1px;
+  color:var(--text3);margin-bottom:8px;display:flex;align-items:center;gap:5px;
+}
+.ss-t::before{content:'';width:2px;height:10px;border-radius:1px;background:var(--accent);display:inline-block}
+
+/* Aperture buttons */
+.ap-row{display:flex;gap:5px}
+.ap-btn{
+  flex:1;padding:6px 0;border:1px solid var(--border);border-radius:6px;
+  background:transparent;color:var(--text2);cursor:pointer;font-size:11px;
+  font-weight:500;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:4px;
+}
+.ap-btn:hover{border-color:var(--border2);color:var(--text)}
+.ap-btn.on{border-color:var(--accent);color:var(--accent);background:rgba(79,163,232,.08)}
+
+/* Preset grid */
+.pre-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.pre-btn{
+  padding:7px 3px;border:1px solid var(--border);border-radius:6px;
+  background:transparent;color:var(--text);cursor:pointer;font-size:9.5px;
+  text-align:center;line-height:1.4;transition:all .15s;
+}
+.pre-btn:hover{border-color:var(--accent2);color:var(--accent2);background:rgba(61,220,132,.05)}
+.pre-btn.on{border-color:var(--accent2);color:var(--accent2);background:rgba(61,220,132,.08)}
+.pre-btn small{color:var(--text3);font-size:8.5px;display:block}
+
+/* Sliders */
+.sl-grp{display:flex;flex-direction:column;gap:7px}
+.sl-row{display:flex;flex-direction:column;gap:3px}
+.sl-top{display:flex;justify-content:space-between;align-items:baseline}
+.sl-nm{font-size:10.5px;color:var(--text)}
+.sl-sym{font-style:italic;color:var(--accent);margin-right:2px;font-size:10px}
+.sl-v{font-size:10px;font-family:'Courier New',monospace;color:var(--accent2);min-width:36px;text-align:right}
+input[type=range]{
+  -webkit-appearance:none;width:100%;height:2.5px;border-radius:2px;
+  background:var(--border);outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:11px;height:11px;border-radius:50%;
+  background:var(--accent);cursor:pointer;box-shadow:0 0 4px rgba(79,163,232,.5);
+}
+
+/* Toggles */
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:2px 0}
+.tog-lbl{font-size:11px;color:var(--text)}
+.tog{position:relative;width:30px;height:16px}
+.tog input{opacity:0;width:0;height:0}
+.tog-sl{position:absolute;inset:0;background:var(--border);border-radius:16px;cursor:pointer;transition:.2s}
+.tog-sl:before{content:'';position:absolute;width:10px;height:10px;left:3px;top:3px;background:var(--text3);border-radius:50%;transition:.2s}
+.tog input:checked+.tog-sl{background:rgba(79,163,232,.2)}
+.tog input:checked+.tog-sl:before{transform:translateX(14px);background:var(--accent)}
+
+/* Colormap */
+.cm-row{display:flex;gap:3px;flex-wrap:wrap}
+.cm-btn{
+  padding:2px 7px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;color:var(--text2);cursor:pointer;font-size:9.5px;transition:all .15s;
+}
+.cm-btn:hover{border-color:var(--border2);color:var(--text)}
+.cm-btn.on{border-color:var(--accent);color:var(--accent);background:rgba(79,163,232,.07)}
+.c3d-btn{
+  padding:2px 7px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;color:var(--text2);cursor:pointer;font-size:9.5px;transition:all .15s;
+}
+.c3d-btn:hover{border-color:var(--accent4);color:var(--accent4)}
+.c3d-btn.on{border-color:var(--accent4);color:var(--accent4);background:rgba(192,132,252,.07)}
+
+.reset-btn{
+  width:100%;padding:6px;border:1px solid var(--border);border-radius:6px;
+  background:transparent;color:var(--text2);cursor:pointer;font-size:11px;transition:all .15s;
+}
+.reset-btn:hover{border-color:#ef4444;color:#ef4444}
+
+/* Main area */
+.sim-main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+
+/* 2D panels row */
+.panels-2d{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  padding:8px 8px 4px;flex-shrink:0;height:38%;
+}
+.cv-card{
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  display:flex;flex-direction:column;overflow:hidden;min-height:0;
+}
+.cv-head{
+  padding:6px 10px;font-size:9.5px;font-weight:600;color:var(--text2);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:4px;flex-shrink:0;
+}
+.cv-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.cv-wrap{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  padding:4px;min-height:0;overflow:hidden;position:relative;cursor:grab;
+}
+.cv-wrap:active{cursor:grabbing}
+canvas.img-cv{
+  border-radius:2px;image-rendering:pixelated;display:block;
+  position:absolute;transform-origin:center center;
+}
+.cv-hint{
+  position:absolute;bottom:4px;right:5px;font-size:8px;color:var(--text3);
+  background:rgba(7,9,15,.7);padding:1px 5px;border-radius:3px;
+  border:1px solid var(--border);pointer-events:none;opacity:0;transition:opacity .2s;
+}
+.cv-wrap:hover .cv-hint{opacity:1}
+.cv-rbtn{
+  position:absolute;top:4px;right:5px;padding:1px 6px;
+  border:1px solid var(--border);border-radius:3px;
+  background:rgba(7,9,15,.75);color:var(--text3);cursor:pointer;
+  font-size:8px;opacity:0;transition:opacity .2s;z-index:5;
+}
+.cv-wrap:hover .cv-rbtn{opacity:1}
+.cv-rbtn:hover{color:var(--accent);border-color:var(--accent)}
+
+/* 3D panel */
+.panel3d{
+  flex:1;margin:0 8px 0;background:var(--card);border:1px solid var(--border);
+  border-radius:8px;display:flex;flex-direction:column;overflow:hidden;min-height:0;position:relative;
+}
+.panel3d-head{
+  padding:7px 12px;font-size:10.5px;font-weight:600;color:var(--text2);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;background:var(--card2);
+}
+.panel3d-head-l{display:flex;align-items:center;gap:6px}
+.panel3d-ctrls{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.ctrl-btn{
+  padding:2px 8px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;color:var(--text2);cursor:pointer;font-size:9.5px;transition:all .15s;
+}
+.ctrl-btn:hover{border-color:var(--accent4);color:var(--accent4)}
+.ctrl-btn.on{border-color:var(--accent4);color:var(--accent4);background:rgba(192,132,252,.07)}
+#canvas3d{width:100%;height:100%;display:block;cursor:grab}
+#canvas3d:active{cursor:grabbing}
+.hint3d{
+  position:absolute;bottom:8px;right:10px;font-size:8.5px;color:var(--text3);
+  background:rgba(7,9,15,.75);padding:3px 8px;border-radius:4px;
+  border:1px solid var(--border);pointer-events:none;
+}
+
+/* Statusbar */
+.statusbar{
+  background:var(--card2);border-top:1px solid var(--border);
+  padding:4px 14px;display:flex;gap:16px;font-size:9.5px;color:var(--text3);flex-shrink:0;
+}
+.st-i{display:flex;align-items:center;gap:3px}
+.st-i .v{color:var(--accent2);font-family:'Courier New',monospace}
+
+/* ── Aberration Cards ── */
+.aber-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:20px}
+.aber-card{
+  background:var(--card);border:1px solid var(--border);border-radius:14px;
+  overflow:hidden;transition:border-color .2s,transform .2s;cursor:pointer;
+}
+.aber-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.aber-card-head{
+  padding:14px 16px 12px;border-bottom:1px solid var(--border);
+  display:flex;align-items:flex-start;gap:12px;
+}
+.aber-icon{
+  width:42px;height:42px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:20px;flex-shrink:0;
+}
+.aber-info h3{font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px}
+.aber-info .sub{font-size:11px;color:var(--text2)}
+.aber-info .formula{
+  font-family:'Courier New',monospace;font-size:10px;color:var(--accent);
+  background:rgba(79,163,232,.06);padding:2px 6px;border-radius:3px;
+  border:1px solid rgba(79,163,232,.12);display:inline-block;margin-top:4px;
+}
+.aber-body{padding:14px 16px}
+.aber-desc{font-size:12px;color:var(--text2);line-height:1.75;margin-bottom:12px}
+.aber-psf-row{display:flex;gap:10px;align-items:flex-start}
+.aber-psf-canvas{
+  width:100px;height:100px;border-radius:6px;flex-shrink:0;
+  border:1px solid var(--border);background:#000;image-rendering:pixelated;
+  cursor:pointer;
+}
+.aber-psf-info{flex:1}
+.aber-psf-info .tag{
+  display:inline-block;padding:1px 7px;border-radius:10px;font-size:9px;font-weight:600;
+  margin-bottom:6px;
+}
+.aber-psf-info ul{font-size:11px;color:var(--text2);padding-left:14px;line-height:2}
+.aber-load-btn{
+  margin-top:10px;width:100%;padding:6px;border:1px solid var(--border2);border-radius:6px;
+  background:transparent;color:var(--text2);cursor:pointer;font-size:11px;
+  transition:all .15s;text-align:center;
+}
+.aber-load-btn:hover{border-color:var(--accent2);color:var(--accent2);background:rgba(61,220,132,.05)}
+
+/* ── Instructions ── */
+.instr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+.instr-card{
+  background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;
+}
+.instr-card h4{
+  font-size:13px;font-weight:700;color:var(--text);margin-bottom:12px;
+  display:flex;align-items:center;gap:8px;
+}
+.instr-icon{
+  width:28px;height:28px;border-radius:7px;display:flex;align-items:center;
+  justify-content:center;font-size:14px;flex-shrink:0;
+}
+.instr-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.instr-table tr{border-bottom:1px solid var(--border)}
+.instr-table tr:last-child{border-bottom:none}
+.instr-table td{padding:6px 4px;vertical-align:top}
+.instr-table td:first-child{color:var(--accent);font-family:'Courier New',monospace;white-space:nowrap;padding-right:10px;width:40%}
+.instr-table td:last-child{color:var(--text2)}
+.kbd{
+  display:inline-block;padding:1px 5px;border:1px solid var(--border2);border-radius:3px;
+  background:var(--card2);font-family:'Courier New',monospace;font-size:10px;color:var(--text);
+}
+
+/* ── Quick-ref table ── */
+.qref-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.qref-table th{
+  background:var(--card2);padding:10px 14px;text-align:left;
+  font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;
+  color:var(--text3);border-bottom:2px solid var(--border);
+}
+.qref-table td{
+  padding:10px 14px;border-bottom:1px solid var(--border);
+  vertical-align:middle;
+}
+.qref-table tr:last-child td{border-bottom:none}
+.qref-table tr:hover td{background:rgba(79,163,232,.03)}
+.qref-table .sym{font-family:'Courier New',monospace;color:var(--accent);font-size:11px}
+.qref-table .tag-chip{
+  display:inline-block;padding:1px 8px;border-radius:10px;font-size:9.5px;font-weight:600;
+  border:1px solid;
+}
+.chip-seidel{color:#60a5fa;border-color:rgba(96,165,250,.3);background:rgba(96,165,250,.07)}
+.chip-zernike{color:#a78bfa;border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07)}
+
+/* ── Footer ── */
+footer{
+  border-top:1px solid var(--border);padding:28px 40px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  font-size:11.5px;color:var(--text3);
+}
+footer a{color:var(--accent);text-decoration:none}
+footer a:hover{text-decoration:underline}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  .sim-body{flex-direction:column;height:auto}
+  .sim-sidebar{width:100%;height:auto;border-right:none;border-bottom:1px solid var(--border)}
+  .sim-main{height:700px}
+  nav .nav-links{display:none}
+}
+@media(max-width:600px){
+  .hero{padding:48px 20px 40px}
+  .section{padding:40px 16px}
+  .panels-2d{grid-template-columns:1fr;height:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-logo">PSF <span>像差仿真</span></div>
+  <div class="nav-links">
+    <a href="#simulator">仿真器</a>
+    <a href="#aberrations">像差类型</a>
+    <a href="#instructions">操作说明</a>
+    <a href="#reference">参考表</a>
+  </div>
+  <span class="nav-badge">OFFLINE</span>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="hero-tag">Fourier Optics · PSF Simulation</div>
+  <h1>点扩散函数衍射图样<br>交互式像差仿真</h1>
+  <p>基于傅里叶光学原理，实时仿真赛德尔与 Zernike 像差对 PSF 衍射图样的影响，支持 WebGL 三维交互可视化。</p>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="n">9</div><div class="l">像差预设</div></div>
+    <div class="hero-stat"><div class="n">3D</div><div class="l">WebGL 渲染</div></div>
+    <div class="hero-stat"><div class="n">512²</div><div class="l">最高分辨率</div></div>
+    <div class="hero-stat"><div class="n">实时</div><div class="l">参数响应</div></div>
+  </div>
+</section>
+
+<!-- ═══ PRINCIPLE ═══ -->
+<section class="section">
+  <div class="section-hd">
+    <h2>物理原理</h2>
+    <p>PSF（点扩散函数）描述光学系统对点光源的响应，其形态直接反映系统的像差特性。通过傅里叶变换将含像差的光瞳函数转换为焦面强度分布。</p>
+  </div>
+  <div class="principle-grid">
+    <div class="principle-card">
+      <div class="pc-icon">🔭</div>
+      <div class="pc-title">光瞳函数</div>
+      <div class="pc-eq">P(ρ,θ) = A(ρ,θ) · exp(i·2π·W(ρ,θ))</div>
+      <div class="pc-desc">A(ρ,θ) 为孔径函数（圆形或方形），W(ρ,θ) 为波前像差函数，描述实际波前与理想球面波的光程差（单位：λ）。</div>
+    </div>
+    <div class="principle-card">
+      <div class="pc-icon">⚡</div>
+      <div class="pc-title">PSF 计算</div>
+      <div class="pc-eq">PSF(x,y) = |ℱ{P(ρ,θ)}|²</div>
+      <div class="pc-desc">PSF 等于光瞳函数二维傅里叶变换的模平方。无像差时得到衍射极限艾里斑；像差增大时 PSF 展宽、峰值下降。</div>
+    </div>
+    <div class="principle-card">
+      <div class="pc-icon">📐</div>
+      <div class="pc-title">赛德尔波前展开</div>
+      <div class="pc-eq">W = W₄₀ρ⁴ + W₃₁ρ³cosθ<br>&nbsp;&nbsp;&nbsp;+ W₂₂ρ²cos2θ + W₂₀ρ²<br>&nbsp;&nbsp;&nbsp;+ W₁₁ρcosθ</div>
+      <div class="pc-desc">五种初级像差：球差（W₄₀）、彗差（W₃₁）、像散（W₂₂）、场曲（W₂₀）、畸变（W₁₁）。</div>
+    </div>
+    <div class="principle-card">
+      <div class="pc-icon">📊</div>
+      <div class="pc-title">Strehl 比（成像质量）</div>
+      <div class="pc-eq">S ≈ exp(−(2π·σ_W)²)</div>
+      <div class="pc-desc">Maréchal 近似：σ_W 为波前 RMS 误差。S=1 为衍射极限；S≥0.8（Rayleigh 准则）认为成像质量良好，对应 σ_W ≤ λ/14。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SIMULATOR ═══ -->
+<section class="section" id="simulator" style="padding-top:0">
+  <div class="section-hd">
+    <h2>交互式 PSF 仿真器</h2>
+    <p>调节左侧滑块或点击预设按钮，实时观察波前相位变化和 PSF 衍射图样的 2D/3D 形态。</p>
+  </div>
+  <div class="sim-wrapper">
+    <!-- Topbar -->
+    <div class="sim-topbar">
+      <div class="sim-topbar-left">
+        <div class="sim-dot" style="background:#ef4444"></div>
+        <div class="sim-dot" style="background:#f59e0b"></div>
+        <div class="sim-dot" style="background:#22c55e"></div>
+        <span class="sim-title" style="margin-left:6px">PSF 衍射图样仿真器</span>
+      </div>
+      <div class="sim-badges">
+        <span class="sim-badge sb-blue">OFFLINE</span>
+        <span class="sim-badge sb-green">REAL-TIME</span>
+        <span class="sim-badge sb-purple">3D WebGL</span>
+      </div>
+    </div>
+
+    <div class="sim-body">
+      <!-- Sidebar -->
+      <div class="sim-sidebar">
+        <div class="ss-sec">
+          <div class="ss-t">孔径类型</div>
+          <div class="ap-row">
+            <button class="ap-btn on" id="ap-circle" onclick="setAp('circle')">
+              <svg width="11" height="11" viewBox="0 0 11 11"><circle cx="5.5" cy="5.5" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>圆形
+            </button>
+            <button class="ap-btn" id="ap-square" onclick="setAp('square')">
+              <svg width="11" height="11" viewBox="0 0 11 11"><rect x="1" y="1" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>方形
+            </button>
+          </div>
+        </div>
+
+        <div class="ss-sec">
+          <div class="ss-t">像差预设</div>
+          <div class="pre-grid">
+            <button class="pre-btn" id="pre-diffraction" onclick="applyPreset('diffraction')">无像差<small>衍射极限</small></button>
+            <button class="pre-btn" id="pre-spherical"   onclick="applyPreset('spherical')">球差<small>Spherical</small></button>
+            <button class="pre-btn" id="pre-coma"         onclick="applyPreset('coma')">彗差<small>Coma</small></button>
+            <button class="pre-btn" id="pre-astigmatism"  onclick="applyPreset('astigmatism')">像散<small>Astigmatism</small></button>
+            <button class="pre-btn" id="pre-fieldcurv"    onclick="applyPreset('fieldcurv')">场曲<small>Field Curv.</small></button>
+            <button class="pre-btn" id="pre-trefoil"      onclick="applyPreset('trefoil')">三叶差<small>Trefoil</small></button>
+            <button class="pre-btn" id="pre-mixed"        onclick="applyPreset('mixed')">混合<small>Mixed</small></button>
+            <button class="pre-btn" id="pre-highorder"    onclick="applyPreset('highorder')">高阶<small>High Order</small></button>
+            <button class="pre-btn" id="pre-secondary"    onclick="applyPreset('secondary')">二级球差<small>Sec. Sph.</small></button>
+          </div>
+        </div>
+
+        <div class="ss-sec">
+          <div class="ss-t">赛德尔像差系数（λ）</div>
+          <div class="sl-grp" id="seidel-sl"></div>
+        </div>
+
+        <div class="ss-sec">
+          <div class="ss-t">Zernike 高阶项（λ）</div>
+          <div class="sl-grp" id="zernike-sl"></div>
+        </div>
+
+        <div class="ss-sec">
+          <div class="ss-t">系统参数</div>
+          <div class="sl-grp">
+            <div class="sl-row">
+              <div class="sl-top"><span class="sl-nm">网格大小 N</span><span class="sl-v" id="val-N">256</span></div>
+              <input type="range" id="sl-N" min="0" max="2" step="1" value="1" oninput="onNChange(this.value)">
+              <div style="display:flex;justify-content:space-between;font-size:8px;color:var(--text3);margin-top:1px"><span>128</span><span>256</span><span>512</span></div>
+            </div>
+            <div class="sl-row">
+              <div class="sl-top"><span class="sl-nm">孔径半径 r/R</span><span class="sl-v" id="val-radius">0.10</span></div>
+              <input type="range" id="sl-radius" min="0.1" max="0.48" step="0.01" value="0.10" oninput="onParam('radius',this.value)">
+            </div>
+            <div class="sl-row">
+              <div class="sl-top"><span class="sl-nm">对数压缩强度</span><span class="sl-v" id="val-logbase">1000</span></div>
+              <input type="range" id="sl-logbase" min="10" max="10000" step="10" value="1000" oninput="onParam('logbase',this.value)">
+            </div>
+            <div class="sl-row">
+              <div class="sl-top"><span class="sl-nm">3D 高度缩放</span><span class="sl-v" id="val-zscale">1.0</span></div>
+              <input type="range" id="sl-zscale" min="0.2" max="5" step="0.1" value="1.0" oninput="onParam('zscale',this.value)">
+            </div>
+          </div>
+        </div>
+
+        <div class="ss-sec">
+          <div class="ss-t">显示选项</div>
+          <div class="tog-row"><span class="tog-lbl">PSF 对数压缩</span><label class="tog"><input type="checkbox" id="tog-log" checked onchange="render()"><span class="tog-sl"></span></label></div>
+          <div class="tog-row"><span class="tog-lbl">显示波前相位</span><label class="tog"><input type="checkbox" id="tog-phase" checked onchange="render()"><span class="tog-sl"></span></label></div>
+          <div class="tog-row"><span class="tog-lbl">显示孔径函数</span><label class="tog"><input type="checkbox" id="tog-ap" checked onchange="render()"><span class="tog-sl"></span></label></div>
+          <div class="tog-row"><span class="tog-lbl">3D 网格线</span><label class="tog"><input type="checkbox" id="tog-wire" onchange="drawGL()"><span class="tog-sl"></span></label></div>
+          <div class="tog-row"><span class="tog-lbl">3D 底部平面</span><label class="tog"><input type="checkbox" id="tog-floor" checked onchange="drawGL()"><span class="tog-sl"></span></label></div>
+          <div style="margin-top:8px">
+            <div style="font-size:8.5px;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.7px">2D 色彩映射</div>
+            <div class="cm-row">
+              <button class="cm-btn on" onclick="setCmap('hot',this)">Hot</button>
+              <button class="cm-btn" onclick="setCmap('viridis',this)">Viridis</button>
+              <button class="cm-btn" onclick="setCmap('plasma',this)">Plasma</button>
+              <button class="cm-btn" onclick="setCmap('gray',this)">Gray</button>
+              <button class="cm-btn" onclick="setCmap('jet',this)">Jet</button>
+              <button class="cm-btn" onclick="setCmap('inferno',this)">Inferno</button>
+            </div>
+          </div>
+          <div style="margin-top:8px">
+            <div style="font-size:8.5px;color:var(--text3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.7px">3D 色彩方案</div>
+            <div class="cm-row">
+              <button class="c3d-btn on" onclick="set3DCmap('fire',this)">Fire</button>
+              <button class="c3d-btn" onclick="set3DCmap('ocean',this)">Ocean</button>
+              <button class="c3d-btn" onclick="set3DCmap('plasma',this)">Plasma</button>
+              <button class="c3d-btn" onclick="set3DCmap('rainbow',this)">Rainbow</button>
+              <button class="c3d-btn" onclick="set3DCmap('gray',this)">Gray</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ss-sec">
+          <button class="reset-btn" onclick="resetAll()">↺ 重置所有参数</button>
+        </div>
+      </div>
+
+      <!-- Main -->
+      <div class="sim-main">
+        <div class="panels-2d" id="top-row">
+          <div class="cv-card" id="card-ap">
+            <div class="cv-head"><span class="cv-dot" style="background:#4fa3e8"></span>孔径函数 A(ρ,θ)</div>
+            <div class="cv-wrap" id="wrap-ap">
+              <canvas class="img-cv" id="cv-ap"></canvas>
+              <button class="cv-rbtn" onclick="resetView2D('ap')">⟳</button>
+              <div class="cv-hint">滚轮缩放 · 拖动平移 · 双击复位</div>
+            </div>
+          </div>
+          <div class="cv-card" id="card-phase">
+            <div class="cv-head"><span class="cv-dot" style="background:#3ddc84"></span>波前相位 W(ρ,θ)</div>
+            <div class="cv-wrap" id="wrap-phase">
+              <canvas class="img-cv" id="cv-phase"></canvas>
+              <button class="cv-rbtn" onclick="resetView2D('phase')">⟳</button>
+              <div class="cv-hint">滚轮缩放 · 拖动平移 · 双击复位</div>
+            </div>
+          </div>
+          <div class="cv-card">
+            <div class="cv-head"><span class="cv-dot" style="background:#f97316"></span>PSF 衍射图样（2D）</div>
+            <div class="cv-wrap" id="wrap-psf">
+              <canvas class="img-cv" id="cv-psf"></canvas>
+              <button class="cv-rbtn" onclick="resetView2D('psf')">⟳</button>
+              <div class="cv-hint">滚轮缩放 · 拖动平移 · 双击复位</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel3d">
+          <div class="panel3d-head">
+            <div class="panel3d-head-l">
+              <span class="cv-dot" style="background:#c084fc"></span>
+              <span>PSF 衍射图样（3D 交互）</span>
+            </div>
+            <div class="panel3d-ctrls">
+              <button class="ctrl-btn" onclick="resetCamera()">⟳ 复位</button>
+              <button class="ctrl-btn on" id="btn-persp" onclick="setProj('persp')">透视</button>
+              <button class="ctrl-btn" id="btn-ortho" onclick="setProj('ortho')">正交</button>
+              <button class="ctrl-btn" onclick="setView('top')">俯视</button>
+              <button class="ctrl-btn" onclick="setView('side')">侧视</button>
+              <button class="ctrl-btn" onclick="setView('iso')">等轴</button>
+            </div>
+          </div>
+          <canvas id="canvas3d"></canvas>
+          <div class="hint3d">左键旋转 · 滚轮缩放 · 右键平移</div>
+        </div>
+
+        <div class="statusbar">
+          <div class="st-i"><span>网格</span><span class="v" id="st-grid">256×256</span></div>
+          <div class="st-i"><span>孔径</span><span class="v" id="st-ap">圆形</span></div>
+          <div class="st-i"><span>Strehl</span><span class="v" id="st-strehl">1.000</span></div>
+          <div class="st-i"><span>RMS</span><span class="v" id="st-rms">0.000 λ</span></div>
+          <div class="st-i"><span>峰值SNR</span><span class="v" id="st-snr">— dB</span></div>
+          <div class="st-i"><span>渲染</span><span class="v" id="st-time">— ms</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ABERRATION CARDS ═══ -->
+<section class="section" id="aberrations">
+  <div class="section-hd">
+    <h2>像差类型详解</h2>
+    <p>点击下方各像差卡片可将对应参数加载到仿真器中，直观对比不同像差的 PSF 形态特征。</p>
+  </div>
+  <div class="aber-grid" id="aber-grid"></div>
+</section>
+
+<!-- ═══ INSTRUCTIONS ═══ -->
+<section class="section" id="instructions" style="background:linear-gradient(to bottom,transparent,rgba(79,163,232,.03),transparent)">
+  <div class="section-hd">
+    <h2>操作说明</h2>
+    <p>本仿真器支持鼠标、触摸板和触摸屏操作，所有交互均实时响应，无需网络连接。</p>
+  </div>
+  <div class="instr-grid">
+
+    <div class="instr-card">
+      <h4><div class="instr-icon" style="background:rgba(79,163,232,.12)">🖱️</div>3D 视图交互</h4>
+      <table class="instr-table">
+        <tr><td>左键拖动</td><td>旋转视角（极角 + 方位角）</td></tr>
+        <tr><td>右键拖动</td><td>平移画面（X/Y 方向）</td></tr>
+        <tr><td>滚轮滚动</td><td>缩放（0.5× — 10×）</td></tr>
+        <tr><td>双指捏合</td><td>触摸屏缩放</td></tr>
+        <tr><td>单指滑动</td><td>触摸屏旋转</td></tr>
+      </table>
+    </div>
+
+    <div class="instr-card">
+      <h4><div class="instr-icon" style="background:rgba(61,220,132,.12)">🔍</div>2D 面板交互</h4>
+      <table class="instr-table">
+        <tr><td>滚轮缩放</td><td>以鼠标位置为中心缩放（0.5× — 20×）</td></tr>
+        <tr><td>左键拖动</td><td>平移图像</td></tr>
+        <tr><td>双击</td><td>重置缩放与位置</td></tr>
+        <tr><td>⟳ 按钮</td><td>悬停后点击，重置该面板视图</td></tr>
+        <tr><td>双指捏合</td><td>触摸屏缩放</td></tr>
+      </table>
+    </div>
+
+    <div class="instr-card">
+      <h4><div class="instr-icon" style="background:rgba(192,132,252,.12)">🎛️</div>视角快捷键</h4>
+      <table class="instr-table">
+        <tr><td>⟳ 复位</td><td>恢复默认等轴视角</td></tr>
+        <tr><td>透视 / 正交</td><td>切换投影模式</td></tr>
+        <tr><td>俯视</td><td>正上方俯瞰，观察衍射环结构</td></tr>
+        <tr><td>侧视</td><td>侧面剖面，观察强度分布高度</td></tr>
+        <tr><td>等轴</td><td>标准 45° 斜视角（默认）</td></tr>
+      </table>
+    </div>
+
+    <div class="instr-card">
+      <h4><div class="instr-icon" style="background:rgba(249,115,22,.12)">⚙️</div>参数控制</h4>
+      <table class="instr-table">
+        <tr><td>像差滑块</td><td>赛德尔/Zernike 系数，范围 ±5λ</td></tr>
+        <tr><td>网格大小</td><td>128 / 256 / 512，影响精度与速度</td></tr>
+        <tr><td>对数压缩</td><td>增强暗部衍射环可见度</td></tr>
+        <tr><td>3D 高度缩放</td><td>拉伸 Z 轴，突出弱峰细节</td></tr>
+        <tr><td>像差预设</td><td>一键加载典型像差配置</td></tr>
+      </table>
+    </div>
+
+    <div class="instr-card">
+      <h4><div class="instr-icon" style="background:rgba(251,113,133,.12)">🎨</div>显示选项</h4>
+      <table class="instr-table">
+        <tr><td>2D 色彩映射</td><td>Hot / Viridis / Plasma / Gray / Jet / Inferno</td></tr>
+        <tr><td>3D 色彩方案</td><td>Fire / Ocean / Plasma / Rainbow / Gray</td></tr>
+        <tr><td>PSF 对数压缩</td><td>开/关对数显示，观察动态范围</td></tr>
+        <tr><td>3D 网格线</td><td>叠加线框辅助观察形状</td></tr>
+        <tr><td>3D 底部平面</td><td>显示/隐藏底面参考平面</td></tr>
+      </table>
+    </div>
+
+    <div class="instr-card">
+      <h4><div class="instr-icon" style="background:rgba(79,163,232,.12)">📊</div>状态栏指标</h4>
+      <table class="instr-table">
+        <tr><td>Strehl 比</td><td>成像质量指标，1.0 为衍射极限，≥0.8 为良好</td></tr>
+        <tr><td>RMS 波前差</td><td>波前均方根误差（单位 λ），越小越好</td></tr>
+        <tr><td>峰值 SNR</td><td>峰值信噪比（dB），反映中心集中度</td></tr>
+        <tr><td>渲染耗时</td><td>每帧计算时间（ms），含 FFT + 绘制</td></tr>
+      </table>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ REFERENCE TABLE ═══ -->
+<section class="section" id="reference">
+  <div class="section-hd">
+    <h2>像差参数快速参考</h2>
+    <p>下表汇总了各像差项的符号、表达式、典型 PSF 形态及其在光学设计中的物理来源。</p>
+  </div>
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+    <table class="qref-table">
+      <thead>
+        <tr>
+          <th>像差名称</th><th>符号</th><th>波前表达式</th><th>类型</th><th>PSF 形态</th><th>物理来源</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>球差</strong> Spherical</td>
+          <td class="sym">W₄₀</td>
+          <td class="sym">W₄₀ρ⁴</td>
+          <td><span class="tag-chip chip-seidel">赛德尔</span></td>
+          <td>同心环状扩散，中心峰降低</td>
+          <td>透镜曲率、折射率不均匀</td>
+        </tr>
+        <tr>
+          <td><strong>彗差</strong> Coma</td>
+          <td class="sym">W₃₁</td>
+          <td class="sym">W₃₁ρ³cosθ</td>
+          <td><span class="tag-chip chip-seidel">赛德尔</span></td>
+          <td>彗星拖尾，不对称单侧延伸</td>
+          <td>轴外点光源、透镜倾斜</td>
+        </tr>
+        <tr>
+          <td><strong>像散</strong> Astigmatism</td>
+          <td class="sym">W₂₂</td>
+          <td class="sym">W₂₂ρ²cos2θ</td>
+          <td><span class="tag-chip chip-seidel">赛德尔</span></td>
+          <td>十字星形，双轴对称</td>
+          <td>柱面误差、角膜散光</td>
+        </tr>
+        <tr>
+          <td><strong>场曲</strong> Field Curv.</td>
+          <td class="sym">W₂₀</td>
+          <td class="sym">W₂₀ρ²</td>
+          <td><span class="tag-chip chip-seidel">赛德尔</span></td>
+          <td>均匀离焦模糊，圆形扩散</td>
+          <td>Petzval 场曲、焦面弯曲</td>
+        </tr>
+        <tr>
+          <td><strong>畸变</strong> Distortion</td>
+          <td class="sym">W₁₁</td>
+          <td class="sym">W₁₁ρcosθ</td>
+          <td><span class="tag-chip chip-seidel">赛德尔</span></td>
+          <td>像点整体偏移，形状不变</td>
+          <td>轴外放大率不均匀</td>
+        </tr>
+        <tr>
+          <td><strong>三叶差</strong> Trefoil</td>
+          <td class="sym">Z₃₃</td>
+          <td class="sym">√8·ρ³cos3θ</td>
+          <td><span class="tag-chip chip-zernike">Zernike</span></td>
+          <td>三叶旋转对称多峰</td>
+          <td>三棱镜形变、3 点支撑</td>
+        </tr>
+        <tr>
+          <td><strong>二级球差</strong> Sec. Sph.</td>
+          <td class="sym">Z₄₀</td>
+          <td class="sym">√5·(6ρ⁴−6ρ²+1)</td>
+          <td><span class="tag-chip chip-zernike">Zernike</span></td>
+          <td>多层同心环，中心峰宽</td>
+          <td>高阶球差、大孔径系统</td>
+        </tr>
+        <tr>
+          <td><strong>四叶差</strong> Quadrafoil</td>
+          <td class="sym">Z₄₄</td>
+          <td class="sym">√10·ρ⁴cos4θ</td>
+          <td><span class="tag-chip chip-zernike">Zernike</span></td>
+          <td>四叶旋转对称图样</td>
+          <td>4 点支撑、方形镜面</td>
+        </tr>
+        <tr>
+          <td><strong>五阶彗差</strong> 5th Coma</td>
+          <td class="sym">Z₅₁</td>
+          <td class="sym">√12·(10ρ⁵−12ρ³+3ρ)cosθ</td>
+          <td><span class="tag-chip chip-zernike">Zernike</span></td>
+          <td>不对称拖尾，比初级彗差更复杂</td>
+          <td>高阶轴外像差</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div>基于傅里叶光学原理 · 赛德尔 / Zernike 多项式 · WebGL 实时渲染 · 完全离线运行</div>
+  <div>PSF 衍射图样仿真器 · 参考 <a href="https://zhuanlan.zhihu.com/p/510671989" target="_blank">知乎文章</a></div>
+</footer>
+
+<!-- ═══ SCRIPTS ═══ -->
+<script>
+// ════════════════════════════════════════════════════════════
+//  State
+// ════════════════════════════════════════════════════════════
+const S={
+  N:256,aperture:'circle',radius:.10,logbase:1000,zscale:1.0,
+  cmap:'hot',cmap3d:'fire',
+  W040:0,W131:0,W222:0,W220:0,W311:0,
+  Z_trefoil:0,Z_sec_sph:0,Z_quad:0,Z_5coma:0,
+};
+
+// ════════════════════════════════════════════════════════════
+//  Slider defs
+// ════════════════════════════════════════════════════════════
+const SEIDEL=[
+  {key:'W040',sym:'W₄₀',name:'球差 Spherical',  min:-5,max:5,step:.05},
+  {key:'W131',sym:'W₃₁',name:'彗差 Coma',       min:-5,max:5,step:.05},
+  {key:'W222',sym:'W₂₂',name:'像散 Astigmatism',min:-5,max:5,step:.05},
+  {key:'W220',sym:'W₂₀',name:'场曲 Field Curv.',min:-5,max:5,step:.05},
+  {key:'W311',sym:'W₁₁',name:'畸变 Distortion', min:-5,max:5,step:.05},
+];
+const ZERNIKE=[
+  {key:'Z_trefoil',sym:'Z₃₃',name:'三叶差 Trefoil',   min:-3,max:3,step:.05},
+  {key:'Z_sec_sph',sym:'Z₄₀',name:'二级球差 Sec.Sph.',min:-3,max:3,step:.05},
+  {key:'Z_quad',   sym:'Z₄₄',name:'四叶差 Quadrafoil',min:-3,max:3,step:.05},
+  {key:'Z_5coma',  sym:'Z₅₁',name:'五阶彗差 5th Coma',min:-3,max:3,step:.05},
+];
+function buildSliders(defs,cid){
+  const c=document.getElementById(cid);
+  defs.forEach(d=>{
+    const div=document.createElement('div');div.className='sl-row';
+    div.innerHTML=`<div class="sl-top"><span class="sl-nm"><span class="sl-sym">${d.sym}</span>${d.name}</span><span class="sl-v" id="val-${d.key}">0.00</span></div>
+    <input type="range" id="sl-${d.key}" min="${d.min}" max="${d.max}" step="${d.step}" value="0" oninput="onAber('${d.key}',this.value)">`;
+    c.appendChild(div);
+  });
+}
+buildSliders(SEIDEL,'seidel-sl');
+buildSliders(ZERNIKE,'zernike-sl');
+
+// ════════════════════════════════════════════════════════════
+//  Colormaps
+// ════════════════════════════════════════════════════════════
+const CM={
+  hot:t=>{const r=Math.min(1,t*3),g=Math.min(1,Math.max(0,t*3-1)),b=Math.min(1,Math.max(0,t*3-2));return[r*255,g*255,b*255];},
+  viridis:t=>{
+    const r=Math.max(0,Math.min(1,.267+t*(.004+t*(-.329+t*(1.349+t*(-1.289))))));
+    const g=Math.max(0,Math.min(1,.005+t*(1.398+t*(-1.421+t*(.914+t*(-.168))))));
+    const b=Math.max(0,Math.min(1,.329+t*(1.101+t*(-2.916+t*(3.490+t*(-1.614))))));
+    return[r*255,g*255,b*255];},
+  plasma:t=>{
+    const r=Math.max(0,Math.min(1,.050+t*(2.956+t*(-2.576+t*.570))));
+    const g=Math.max(0,Math.min(1,.030+t*(-.135+t*(1.366+t*(-.261)))));
+    const b=Math.max(0,Math.min(1,.527+t*(1.640+t*(-3.543+t*2.376))));
+    return[r*255,g*255,b*255];},
+  inferno:t=>{
+    const r=Math.max(0,Math.min(1,.001+t*(1.642+t*(-1.512+t*.880))));
+    const g=Math.max(0,Math.min(1,.002+t*(.167+t*(1.338+t*(-1.507)))));
+    const b=Math.max(0,Math.min(1,.014+t*(1.279+t*(-2.124+t*1.831))));
+    return[r*255,g*255,b*255];},
+  gray:t=>{const v=t*255;return[v,v,v];},
+  jet:t=>{
+    let r,g,b;
+    if(t<.125){r=0;g=0;b=.5+t*4;}else if(t<.375){r=0;g=(t-.125)*4;b=1;}
+    else if(t<.625){r=(t-.375)*4;g=1;b=1-(t-.375)*4;}
+    else if(t<.875){r=1;g=1-(t-.625)*4;b=0;}else{r=1-(t-.875)*4;g=0;b=0;}
+    return[r*255,g*255,b*255];},
+  phase_hsv:t=>{
+    const h=t*360,s=.9,v=.95,c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;
+    let r,g,b;
+    if(h<60){r=c;g=x;b=0}else if(h<120){r=x;g=c;b=0}
+    else if(h<180){r=0;g=c;b=x}else if(h<240){r=0;g=x;b=c}
+    else if(h<300){r=x;g=0;b=c}else{r=c;g=0;b=x}
+    return[(r+m)*255,(g+m)*255,(b+m)*255];}
+};
+const CM3D={
+  fire:t=>{const r=Math.min(1,t*2.5),g=Math.min(1,Math.max(0,t*2.5-.8)),b=Math.min(1,Math.max(0,t*3-2.4));return[r,g,b];},
+  ocean:t=>[0,Math.min(1,t*1.5),Math.min(1,.3+t*.7)],
+  plasma:t=>{
+    const r=Math.max(0,Math.min(1,.050+t*(2.956+t*(-2.576+t*.570))));
+    const g=Math.max(0,Math.min(1,.030+t*(-.135+t*(1.366+t*(-.261)))));
+    const b=Math.max(0,Math.min(1,.527+t*(1.640+t*(-3.543+t*2.376))));
+    return[r,g,b];},
+  rainbow:t=>{
+    const h=t*300,s=1,v=1,c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;
+    let r,g,b;
+    if(h<60){r=c;g=x;b=0}else if(h<120){r=x;g=c;b=0}
+    else if(h<180){r=0;g=c;b=x}else if(h<240){r=0;g=x;b=c}
+    else if(h<300){r=x;g=0;b=c}else{r=c;g=0;b=x}
+    return[r+m,g+m,b+m];},
+  gray:t=>[t,t,t],
+};
+
+// ════════════════════════════════════════════════════════════
+//  FFT
+// ════════════════════════════════════════════════════════════
+function fft1d(re,im,inv){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){
+    let bit=n>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+    if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]];}
+  }
+  for(let len=2;len<=n;len<<=1){
+    const ang=2*Math.PI/len*(inv?-1:1),wR=Math.cos(ang),wI=Math.sin(ang);
+    for(let i=0;i<n;i+=len){
+      let cR=1,cI=0;
+      for(let j=0;j<len/2;j++){
+        const uR=re[i+j],uI=im[i+j];
+        const vR=re[i+j+len/2]*cR-im[i+j+len/2]*cI,vI=re[i+j+len/2]*cI+im[i+j+len/2]*cR;
+        re[i+j]=uR+vR;im[i+j]=uI+vI;re[i+j+len/2]=uR-vR;im[i+j+len/2]=uI-vI;
+        const nR=cR*wR-cI*wI;cI=cR*wI+cI*wR;cR=nR;
+      }
+    }
+  }
+  if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n;}
+}
+function fft2d(re,im,N,inv){
+  for(let r=0;r<N;r++){const rr=re.subarray(r*N,r*N+N),ri=im.subarray(r*N,r*N+N);fft1d(rr,ri,inv);}
+  const cr=new Float64Array(N),ci=new Float64Array(N);
+  for(let c=0;c<N;c++){
+    for(let r=0;r<N;r++){cr[r]=re[r*N+c];ci[r]=im[r*N+c];}
+    fft1d(cr,ci,inv);
+    for(let r=0;r<N;r++){re[r*N+c]=cr[r];im[r*N+c]=ci[r];}
+  }
+}
+function fftshift(arr,N){
+  const out=new Float64Array(N*N),h=N/2;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)out[((r+h)%N)*N+(c+h)%N]=arr[r*N+c];
+  return out;
+}
+
+// ════════════════════════════════════════════════════════════
+//  Wavefront
+// ════════════════════════════════════════════════════════════
+function wavefront(rho,theta){
+  const r=rho,r2=r*r,r3=r2*r,r4=r2*r2,r5=r4*r,cT=Math.cos(theta);
+  let W=0;
+  W+=S.W040*r4;W+=S.W131*r3*cT;W+=S.W222*r2*Math.cos(2*theta);
+  W+=S.W220*r2;W+=S.W311*r*cT;
+  W+=S.Z_trefoil*Math.sqrt(8)*r3*Math.cos(3*theta);
+  W+=S.Z_sec_sph*Math.sqrt(5)*(6*r4-6*r2+1);
+  W+=S.Z_quad*Math.sqrt(10)*r4*Math.cos(4*theta);
+  W+=S.Z_5coma*Math.sqrt(12)*(10*r5-12*r3+3*r)*cT;
+  return W;
+}
+
+// ════════════════════════════════════════════════════════════
+//  Compute PSF
+// ════════════════════════════════════════════════════════════
+let lastPSF=null;
+function computePSF(){
+  const N=S.N,R=S.radius*N,cx=N/2,cy=N/2;
+  const re=new Float64Array(N*N),im=new Float64Array(N*N);
+  const aperArr=new Uint8Array(N*N),phaseArr=new Float64Array(N*N);
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const dx=(c-cx)/R,dy=(r-cy)/R,rho=Math.sqrt(dx*dx+dy*dy),theta=Math.atan2(dy,dx);
+      const inAp=S.aperture==='circle'?rho<=1:Math.abs(dx)<=1&&Math.abs(dy)<=1;
+      if(inAp){const W=wavefront(rho,theta),ph=2*Math.PI*W;re[r*N+c]=Math.cos(ph);im[r*N+c]=Math.sin(ph);aperArr[r*N+c]=1;phaseArr[r*N+c]=W;}
+    }
+  }
+  let sumW=0,sumW2=0,cnt=0;
+  for(let i=0;i<N*N;i++)if(aperArr[i]){sumW+=phaseArr[i];cnt++;}
+  const mW=sumW/cnt;
+  for(let i=0;i<N*N;i++)if(aperArr[i]){const d=phaseArr[i]-mW;sumW2+=d*d;}
+  const rmsW=Math.sqrt(sumW2/cnt)||0;
+  const strehl=Math.min(1,Math.exp(-Math.pow(2*Math.PI*rmsW,2)));
+  document.getElementById('st-rms').textContent=rmsW.toFixed(3)+' λ';
+  document.getElementById('st-strehl').textContent=strehl.toFixed(3);
+  fft2d(re,im,N,false);
+  let psfRaw=new Float64Array(N*N);
+  for(let i=0;i<N*N;i++)psfRaw[i]=re[i]*re[i]+im[i]*im[i];
+  psfRaw=fftshift(psfRaw,N);
+  let mx=0;for(let i=0;i<N*N;i++)if(psfRaw[i]>mx)mx=psfRaw[i];
+  const psfN=new Float64Array(N*N);
+  for(let i=0;i<N*N;i++)psfN[i]=psfRaw[i]/mx;
+  let os=0,oc=0;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){const d=Math.sqrt((r-N/2)**2+(c-N/2)**2);if(d>N*.4){os+=psfN[r*N+c];oc++;}}
+  const snr=10*Math.log10(1/(os/oc||1e-10));
+  document.getElementById('st-snr').textContent=snr.toFixed(1)+' dB';
+  document.getElementById('st-grid').textContent=N+'×'+N;
+  document.getElementById('st-ap').textContent=S.aperture==='circle'?'圆形':'方形';
+  return{psfN,aperArr,phaseArr,N};
+}
+
+// ════════════════════════════════════════════════════════════
+//  2D Canvas drawing
+// ════════════════════════════════════════════════════════════
+function setCanvasData(id,N,fillFn){
+  const cv=document.getElementById('cv-'+id);
+  const saved=cv.style.transform;
+  cv.width=N;cv.height=N;
+  cv.style.transform=saved;
+  cv.style.width=N+'px';cv.style.height=N+'px';
+  const ctx=cv.getContext('2d'),img=ctx.createImageData(N,N);
+  fillFn(img.data);ctx.putImageData(img,0,0);
+}
+function draw2D(psfN,aperArr,phaseArr,N){
+  const useLog=document.getElementById('tog-log').checked,lb=S.logbase;
+  const showAp=document.getElementById('tog-ap').checked;
+  document.getElementById('card-ap').style.display=showAp?'':'none';
+  if(showAp)setCanvasData('ap',N,d=>{for(let i=0;i<N*N;i++){const v=aperArr[i]?215:18;d[i*4]=v;d[i*4+1]=v;d[i*4+2]=v;d[i*4+3]=255;}});
+  const showPh=document.getElementById('tog-phase').checked;
+  document.getElementById('card-phase').style.display=showPh?'':'none';
+  if(showPh){
+    let mn=Infinity,mx=-Infinity;
+    for(let i=0;i<N*N;i++)if(aperArr[i]){if(phaseArr[i]<mn)mn=phaseArr[i];if(phaseArr[i]>mx)mx=phaseArr[i];}
+    const rng=mx-mn||1;
+    setCanvasData('phase',N,d=>{
+      for(let i=0;i<N*N;i++){
+        if(aperArr[i]){const t=(phaseArr[i]-mn)/rng;const[r,g,b]=CM.phase_hsv(t);d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=255;}
+        else{d[i*4]=10;d[i*4+1]=14;d[i*4+2]=20;d[i*4+3]=255;}
+      }
+    });
+  }
+  const fn=CM[S.cmap];
+  setCanvasData('psf',N,d=>{
+    for(let i=0;i<N*N;i++){
+      let t=psfN[i];
+      if(useLog)t=Math.log(1+t*lb)/Math.log(1+lb);
+      t=Math.max(0,Math.min(1,t));
+      const[r,g,b]=fn(t);d[i*4]=r;d[i*4+1]=g;d[i*4+2]=b;d[i*4+3]=255;
+    }
+  });
+  const vis=[showAp,showPh,true].filter(Boolean).length;
+  document.getElementById('top-row').style.gridTemplateColumns=`repeat(${vis},1fr)`;
+}
+
+// ════════════════════════════════════════════════════════════
+//  2D Pan/Zoom
+// ════════════════════════════════════════════════════════════
+const view2D={
+  ap:{scale:1,tx:0,ty:0,dragging:false,lastX:0,lastY:0},
+  phase:{scale:1,tx:0,ty:0,dragging:false,lastX:0,lastY:0},
+  psf:{scale:1,tx:0,ty:0,dragging:false,lastX:0,lastY:0},
+};
+function applyView2D(id){
+  const cv=document.getElementById('cv-'+id),v=view2D[id];
+  if(!cv)return;
+  cv.style.transform=`translate(${v.tx}px,${v.ty}px) scale(${v.scale})`;
+}
+function resetView2D(id){const v=view2D[id];v.scale=1;v.tx=0;v.ty=0;applyView2D(id);}
+function init2DInteraction(id){
+  const wrap=document.getElementById('wrap-'+id),v=view2D[id];
+  if(!wrap)return;
+  wrap.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const rect=wrap.getBoundingClientRect();
+    const mx=e.clientX-rect.left-rect.width/2,my=e.clientY-rect.top-rect.height/2;
+    const factor=e.deltaY<0?1.15:1/1.15;
+    const ns=Math.max(.5,Math.min(20,v.scale*factor));
+    const ratio=ns/v.scale;
+    v.tx=mx+(v.tx-mx)*ratio;v.ty=my+(v.ty-my)*ratio;v.scale=ns;
+    applyView2D(id);
+  },{passive:false});
+  wrap.addEventListener('mousedown',e=>{if(e.button!==0)return;v.dragging=true;v.lastX=e.clientX;v.lastY=e.clientY;e.preventDefault();});
+  window.addEventListener('mousemove',e=>{if(!v.dragging)return;v.tx+=e.clientX-v.lastX;v.ty+=e.clientY-v.lastY;v.lastX=e.clientX;v.lastY=e.clientY;applyView2D(id);});
+  window.addEventListener('mouseup',()=>{v.dragging=false;});
+  let tDist0=0,tScale0=1;
+  wrap.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    if(e.touches.length===1){v.dragging=true;v.lastX=e.touches[0].clientX;v.lastY=e.touches[0].clientY;}
+    else if(e.touches.length===2){v.dragging=false;const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;tDist0=Math.sqrt(dx*dx+dy*dy);tScale0=v.scale;}
+  },{passive:false});
+  wrap.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    if(e.touches.length===1&&v.dragging){v.tx+=e.touches[0].clientX-v.lastX;v.ty+=e.touches[0].clientY-v.lastY;v.lastX=e.touches[0].clientX;v.lastY=e.touches[0].clientY;applyView2D(id);}
+    else if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;const d=Math.sqrt(dx*dx+dy*dy);v.scale=Math.max(.5,Math.min(20,tScale0*d/tDist0));applyView2D(id);}
+  },{passive:false});
+  wrap.addEventListener('touchend',()=>{v.dragging=false;});
+  wrap.addEventListener('dblclick',()=>resetView2D(id));
+}
+
+// ════════════════════════════════════════════════════════════
+//  3D WebGL
+// ════════════════════════════════════════════════════════════
+let gl=null,glProg=null,glFloorProg=null;
+let meshBuf=null,wireBuf=null,floorBuf=null;
+let meshCount=0,wireCount=0,glReady=false;
+const cam={theta:.55,phi:.6,dist:2.8,panX:0,panY:0,projMode:'persp'};
+let drag3={active:false,btn:0,lastX:0,lastY:0};
+
+const VS=`attribute vec3 aPos;attribute vec3 aColor;uniform mat4 uMVP;varying vec3 vColor;void main(){gl_Position=uMVP*vec4(aPos,1.0);vColor=aColor;}`;
+const FS=`precision mediump float;varying vec3 vColor;void main(){gl_FragColor=vec4(vColor,1.0);}`;
+const VS_F=`attribute vec3 aPos;uniform mat4 uMVP;void main(){gl_Position=uMVP*vec4(aPos,1.0);}`;
+const FS_F=`precision mediump float;void main(){gl_FragColor=vec4(0.07,0.12,0.20,1.0);}`;
+
+function mkShader(g,src,t){const s=g.createShader(t);g.shaderSource(s,src);g.compileShader(s);return s;}
+function mkProg(g,vs,fs){const p=g.createProgram();g.attachShader(p,mkShader(g,vs,g.VERTEX_SHADER));g.attachShader(p,mkShader(g,fs,g.FRAGMENT_SHADER));g.linkProgram(p);return p;}
+
+function initGL(){
+  const cv=document.getElementById('canvas3d');
+  gl=cv.getContext('webgl',{antialias:true,alpha:false});
+  if(!gl)return;
+  gl.clearColor(.03,.05,.09,1);gl.enable(gl.DEPTH_TEST);
+  glProg=mkProg(gl,VS,FS);glFloorProg=mkProg(gl,VS_F,FS_F);
+  meshBuf=gl.createBuffer();wireBuf=gl.createBuffer();floorBuf=gl.createBuffer();
+  const fv=new Float32Array([-1,-.001,-1,1,-.001,-1,1,-.001,1,-1,-.001,-1,1,-.001,1,-1,-.001,1]);
+  gl.bindBuffer(gl.ARRAY_BUFFER,floorBuf);gl.bufferData(gl.ARRAY_BUFFER,fv,gl.STATIC_DRAW);
+  glReady=true;
+  cv.addEventListener('mousedown',e=>{drag3.active=true;drag3.btn=e.button;drag3.lastX=e.clientX;drag3.lastY=e.clientY;});
+  cv.addEventListener('mousemove',e=>{
+    if(!drag3.active)return;
+    const dx=e.clientX-drag3.lastX,dy=e.clientY-drag3.lastY;
+    drag3.lastX=e.clientX;drag3.lastY=e.clientY;
+    if(drag3.btn===0){cam.phi-=dx*.008;cam.theta+=dy*.008;cam.theta=Math.max(.05,Math.min(Math.PI*.48,cam.theta));}
+    else if(drag3.btn===2){cam.panX+=dx*.003*cam.dist;cam.panY-=dy*.003*cam.dist;}
+    drawGL();
+  });
+  cv.addEventListener('mouseup',()=>drag3.active=false);
+  cv.addEventListener('mouseleave',()=>drag3.active=false);
+  cv.addEventListener('wheel',e=>{e.preventDefault();cam.dist*=e.deltaY>0?1.12:.89;cam.dist=Math.max(.5,Math.min(10,cam.dist));drawGL();},{passive:false});
+  cv.addEventListener('contextmenu',e=>e.preventDefault());
+  let ltd=0;
+  cv.addEventListener('touchstart',e=>{
+    e.preventDefault();
+    if(e.touches.length===1){drag3.active=true;drag3.btn=0;drag3.lastX=e.touches[0].clientX;drag3.lastY=e.touches[0].clientY;}
+    else if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;ltd=Math.sqrt(dx*dx+dy*dy);}
+  },{passive:false});
+  cv.addEventListener('touchmove',e=>{
+    e.preventDefault();
+    if(e.touches.length===1&&drag3.active){const dx=e.touches[0].clientX-drag3.lastX,dy=e.touches[0].clientY-drag3.lastY;drag3.lastX=e.touches[0].clientX;drag3.lastY=e.touches[0].clientY;cam.phi-=dx*.008;cam.theta+=dy*.008;cam.theta=Math.max(.05,Math.min(Math.PI*.48,cam.theta));drawGL();}
+    else if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;const d=Math.sqrt(dx*dx+dy*dy);cam.dist*=ltd/d;cam.dist=Math.max(.5,Math.min(10,cam.dist));ltd=d;drawGL();}
+  },{passive:false});
+  cv.addEventListener('touchend',()=>drag3.active=false);
+}
+
+function mat4(){return new Float32Array(16);}
+function identity(m){m.fill(0);m[0]=m[5]=m[10]=m[15]=1;return m;}
+function perspective(fov,asp,n,f,m){const t=1/Math.tan(fov/2),nf=1/(n-f);identity(m);m[0]=t/asp;m[5]=t;m[10]=(f+n)*nf;m[11]=-1;m[14]=2*f*n*nf;m[15]=0;return m;}
+function ortho(l,r,b,t,n,f,m){identity(m);m[0]=2/(r-l);m[5]=2/(t-b);m[10]=-2/(f-n);m[12]=-(r+l)/(r-l);m[13]=-(t+b)/(t-b);m[14]=-(f+n)/(f-n);return m;}
+function lookAt(eye,ctr,up,m){
+  const ex=eye[0]-ctr[0],ey=eye[1]-ctr[1],ez=eye[2]-ctr[2];
+  let len=Math.sqrt(ex*ex+ey*ey+ez*ez);
+  const fx=ex/len,fy=ey/len,fz=ez/len;
+  const rx=up[1]*fz-up[2]*fy,ry=up[2]*fx-up[0]*fz,rz=up[0]*fy-up[1]*fx;
+  len=Math.sqrt(rx*rx+ry*ry+rz*rz);
+  const rx2=rx/len,ry2=ry/len,rz2=rz/len;
+  const ux=fy*rz2-fz*ry2,uy=fz*rx2-fx*rz2,uz=fx*ry2-fy*rx2;
+  identity(m);m[0]=rx2;m[4]=ry2;m[8]=rz2;m[1]=ux;m[5]=uy;m[9]=uz;m[2]=fx;m[6]=fy;m[10]=fz;
+  m[12]=-(rx2*eye[0]+ry2*eye[1]+rz2*eye[2]);m[13]=-(ux*eye[0]+uy*eye[1]+uz*eye[2]);m[14]=-(fx*eye[0]+fy*eye[1]+fz*eye[2]);
+  return m;
+}
+function mul4(a,b,o){for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[i+k*4]*b[k+j*4];o[i+j*4]=s;}return o;}
+
+function buildMVP(){
+  const sT=Math.sin(cam.theta),cT=Math.cos(cam.theta),sP=Math.sin(cam.phi),cP=Math.cos(cam.phi);
+  const eye=[cam.dist*sT*sP+cam.panX,cam.dist*cT,cam.dist*sT*cP+cam.panY];
+  const view=mat4();lookAt(eye,[cam.panX,0,cam.panY],[0,1,0],view);
+  const proj=mat4(),cv=document.getElementById('canvas3d'),asp=cv.clientWidth/cv.clientHeight||1;
+  if(cam.projMode==='persp')perspective(.8,asp,.01,100,proj);
+  else ortho(-cam.dist*asp,cam.dist*asp,-cam.dist,cam.dist,-100,100,proj);
+  const mvp=mat4();mul4(proj,view,mvp);return mvp;
+}
+
+function update3DMesh(psfN,N){
+  if(!glReady)return;
+  const useLog=document.getElementById('tog-log').checked,lb=S.logbase,zs=S.zscale;
+  const fn3d=CM3D[S.cmap3d]||CM3D.fire;
+  const M=Math.min(N,128),step=N/M;
+  const verts=[];
+  function getH(r,c){const ri=Math.min(N-1,Math.round(r*step)),ci=Math.min(N-1,Math.round(c*step));let t=psfN[ri*N+ci];if(useLog)t=Math.log(1+t*lb)/Math.log(1+lb);return Math.max(0,Math.min(1,t))*zs*.8;}
+  function addV(r,c){const x=(c/M-.5)*2,z=(r/M-.5)*2,y=getH(r,c);const t=y/(zs*.8);const[cr,cg,cb]=fn3d(Math.max(0,Math.min(1,t)));verts.push(x,y,z,cr,cg,cb);}
+  for(let r=0;r<M-1;r++)for(let c=0;c<M-1;c++){addV(r,c);addV(r+1,c);addV(r,c+1);addV(r+1,c);addV(r+1,c+1);addV(r,c+1);}
+  gl.bindBuffer(gl.ARRAY_BUFFER,meshBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.DYNAMIC_DRAW);
+  meshCount=verts.length/6;
+  const wires=[],wStep=Math.max(1,Math.floor(M/32));
+  function addW(r,c){const x=(c/M-.5)*2,z=(r/M-.5)*2,y=getH(r,c);wires.push(x,y+.001,z,.3,.5,.7);}
+  for(let r=0;r<M;r+=wStep)for(let c=0;c<M-1;c++){addW(r,c);addW(r,c+1);}
+  for(let c=0;c<M;c+=wStep)for(let r=0;r<M-1;r++){addW(r,c);addW(r+1,c);}
+  gl.bindBuffer(gl.ARRAY_BUFFER,wireBuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(wires),gl.DYNAMIC_DRAW);
+  wireCount=wires.length/6;
+}
+
+function drawGL(){
+  if(!glReady||!gl)return;
+  const cv=document.getElementById('canvas3d'),W=cv.clientWidth,H=cv.clientHeight;
+  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+  gl.viewport(0,0,W,H);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const mvp=buildMVP();
+  if(document.getElementById('tog-floor').checked){
+    gl.useProgram(glFloorProg);gl.uniformMatrix4fv(gl.getUniformLocation(glFloorProg,'uMVP'),false,mvp);
+    gl.bindBuffer(gl.ARRAY_BUFFER,floorBuf);const al=gl.getAttribLocation(glFloorProg,'aPos');
+    gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,3,gl.FLOAT,false,12,0);gl.drawArrays(gl.TRIANGLES,0,6);
+  }
+  gl.useProgram(glProg);gl.uniformMatrix4fv(gl.getUniformLocation(glProg,'uMVP'),false,mvp);
+  gl.bindBuffer(gl.ARRAY_BUFFER,meshBuf);
+  const aPos=gl.getAttribLocation(glProg,'aPos'),aCol=gl.getAttribLocation(glProg,'aColor');
+  gl.enableVertexAttribArray(aPos);gl.enableVertexAttribArray(aCol);
+  gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aCol,3,gl.FLOAT,false,24,12);
+  gl.drawArrays(gl.TRIANGLES,0,meshCount);
+  if(document.getElementById('tog-wire').checked){
+    gl.bindBuffer(gl.ARRAY_BUFFER,wireBuf);
+    gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(aCol,3,gl.FLOAT,false,24,12);
+    gl.drawArrays(gl.LINES,0,wireCount);
+  }
+}
+
+// ════════════════════════════════════════════════════════════
+//  Main render
+// ════════════════════════════════════════════════════════════
+function render(){
+  const t0=performance.now();
+  const{psfN,aperArr,phaseArr,N}=computePSF();
+  lastPSF={psfN,N};
+  draw2D(psfN,aperArr,phaseArr,N);
+  update3DMesh(psfN,N);
+  drawGL();
+  document.getElementById('st-time').textContent=(performance.now()-t0).toFixed(1)+' ms';
+}
+
+// ════════════════════════════════════════════════════════════
+//  Handlers
+// ════════════════════════════════════════════════════════════
+function onAber(key,val){S[key]=parseFloat(val);document.getElementById('val-'+key).textContent=parseFloat(val).toFixed(2);render();}
+function onParam(key,val){
+  S[key]=parseFloat(val);document.getElementById('val-'+key).textContent=parseFloat(val).toFixed(2);
+  if(key==='zscale'&&lastPSF){update3DMesh(lastPSF.psfN,lastPSF.N);drawGL();}else render();
+}
+function onNChange(v){S.N=[128,256,512][parseInt(v)];document.getElementById('val-N').textContent=S.N;render();}
+function setAp(t){S.aperture=t;document.getElementById('ap-circle').classList.toggle('on',t==='circle');document.getElementById('ap-square').classList.toggle('on',t==='square');render();}
+function setCmap(n,btn){S.cmap=n;document.querySelectorAll('.cm-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');render();}
+function set3DCmap(n,btn){S.cmap3d=n;document.querySelectorAll('.c3d-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');if(lastPSF){update3DMesh(lastPSF.psfN,lastPSF.N);drawGL();}}
+function resetCamera(){cam.theta=.55;cam.phi=.6;cam.dist=2.8;cam.panX=0;cam.panY=0;drawGL();}
+function setProj(m){cam.projMode=m;document.getElementById('btn-persp').classList.toggle('on',m==='persp');document.getElementById('btn-ortho').classList.toggle('on',m==='ortho');drawGL();}
+function setView(v){if(v==='top'){cam.theta=.05;cam.phi=0;}else if(v==='side'){cam.theta=Math.PI/2-.01;cam.phi=0;}else{cam.theta=.55;cam.phi=.6;}drawGL();}
+function resetAll(){
+  [...SEIDEL,...ZERNIKE].forEach(d=>{S[d.key]=0;const sl=document.getElementById('sl-'+d.key);if(sl)sl.value=0;const vl=document.getElementById('val-'+d.key);if(vl)vl.textContent='0.00';});
+  document.querySelectorAll('.pre-btn').forEach(b=>b.classList.remove('on'));render();
+}
+
+const PRESETS={
+  diffraction:{},
+  spherical:{W040:2.0},
+  coma:{W131:2.0},
+  astigmatism:{W222:2.5},
+  fieldcurv:{W220:2.0},
+  trefoil:{Z_trefoil:2.0},
+  mixed:{W040:1.5,W131:.8,W222:.6},
+  highorder:{W040:1.0,Z_sec_sph:1.5,Z_quad:.8},
+  secondary:{Z_sec_sph:2.5},
+};
+function applyPreset(name){
+  resetAll();
+  const p=PRESETS[name]||{};
+  Object.entries(p).forEach(([k,v])=>{S[k]=v;const sl=document.getElementById('sl-'+k);if(sl)sl.value=v;const vl=document.getElementById('val-'+k);if(vl)vl.textContent=v.toFixed(2);});
+  document.querySelectorAll('.pre-btn').forEach(b=>b.classList.remove('on'));
+  const btn=document.getElementById('pre-'+name);if(btn)btn.classList.add('on');
+  render();
+}
+
+window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(()=>drawGL(),80);});
+
+// ════════════════════════════════════════════════════════════
+//  Aberration Cards
+// ════════════════════════════════════════════════════════════
+const ABER_DEFS=[
+  {
+    id:'diffraction',name:'无像差（衍射极限）',en:'Diffraction Limited',
+    icon:'⭕',color:'#4fa3e8',bg:'rgba(79,163,232,.12)',
+    formula:'W = 0',
+    desc:'理想光学系统，无任何波前误差。PSF 为艾里斑（Airy disk），中心亮斑包含约 84% 的总能量，由第一暗环围绕，是光学系统能达到的最佳成像质量。',
+    features:['中心圆形亮斑（艾里斑）','同心暗环与亮环交替','Strehl 比 = 1.000','能量高度集中于中心'],
+    tagColor:'#4fa3e8',tagBg:'rgba(79,163,232,.1)',tagText:'衍射极限',
+    preset:{},
+  },
+  {
+    id:'spherical',name:'球差',en:'Spherical Aberration',
+    icon:'🔵',color:'#60a5fa',bg:'rgba(96,165,250,.12)',
+    formula:'W = W₄₀ρ⁴',
+    desc:'轴上点光源经过透镜边缘和中心的光线聚焦在不同位置，导致 PSF 出现同心环状扩散。球差是最常见的初级像差，在大孔径系统中尤为显著。',
+    features:['同心环状扩散图样','中心峰值降低','关于光轴旋转对称','随 W₄₀ 增大环数增多'],
+    tagColor:'#60a5fa',tagBg:'rgba(96,165,250,.1)',tagText:'赛德尔 W₄₀',
+    preset:{W040:2.0},
+  },
+  {
+    id:'coma',name:'彗差',en:'Coma',
+    icon:'☄️',color:'#f97316',bg:'rgba(249,115,22,.12)',
+    formula:'W = W₃₁ρ³cosθ',
+    desc:'轴外点光源产生的像差，不同环带的光线在焦面上形成不同大小的圆，叠加后形成彗星状拖尾。彗差破坏了 PSF 的旋转对称性，严重影响视场边缘成像质量。',
+    features:['彗星形不对称拖尾','单侧方向性扩散','无旋转对称性','中心偏移，亮斑拉长'],
+    tagColor:'#f97316',tagBg:'rgba(249,115,22,.1)',tagText:'赛德尔 W₃₁',
+    preset:{W131:2.0},
+  },
+  {
+    id:'astigmatism',name:'像散',en:'Astigmatism',
+    icon:'✳️',color:'#3ddc84',bg:'rgba(61,220,132,.12)',
+    formula:'W = W₂₂ρ²cos2θ',
+    desc:'两个正交方向的焦距不同，导致 PSF 在两个方向上分别聚焦，形成十字星形图样。像散常见于柱面误差、角膜不规则和光学元件倾斜等情况。',
+    features:['十字星形图样','两轴方向对称','焦面内呈椭圆形','旋转 90° 后形态互换'],
+    tagColor:'#3ddc84',tagBg:'rgba(61,220,132,.1)',tagText:'赛德尔 W₂₂',
+    preset:{W222:2.5},
+  },
+  {
+    id:'fieldcurv',name:'场曲',en:'Field Curvature',
+    icon:'🌐',color:'#a78bfa',bg:'rgba(167,139,250,.12)',
+    formula:'W = W₂₀ρ²',
+    desc:'等效于离焦（defocus），焦面呈曲面而非平面。PSF 呈均匀圆形扩散，与球差不同之处在于波前为二次型而非四次型，无环状结构。',
+    features:['均匀圆形离焦模糊','无环状结构','旋转对称','等效于轴上离焦'],
+    tagColor:'#a78bfa',tagBg:'rgba(167,139,250,.1)',tagText:'赛德尔 W₂₀',
+    preset:{W220:2.0},
+  },
+  {
+    id:'trefoil',name:'三叶差',en:'Trefoil',
+    icon:'🍀',color:'#34d399',bg:'rgba(52,211,153,.12)',
+    formula:'W = √8·ρ³cos3θ',
+    desc:'Zernike 三阶多项式，具有 120° 旋转对称性。常见于三棱镜形变、三点支撑镜面或制造误差。PSF 呈三叶旋转对称的多峰图样。',
+    features:['三叶旋转对称','120° 周期性图样','多峰结构','能量分散到三个方向'],
+    tagColor:'#34d399',tagBg:'rgba(52,211,153,.1)',tagText:'Zernike Z₃₃',
+    preset:{Z_trefoil:2.0},
+  },
+  {
+    id:'secondary',name:'二级球差',en:'Secondary Spherical',
+    icon:'🎯',color:'#fb7185',bg:'rgba(251,113,133,.12)',
+    formula:'W = √5·(6ρ⁴−6ρ²+1)',
+    desc:'Zernike 四阶球差项，包含 ρ⁴ 和 ρ² 的组合，在初级球差校正后仍可能存在。PSF 呈多层同心环，中心峰较宽，衍射环更密集。',
+    features:['多层同心衍射环','中心峰较宽','高阶球差特征','大孔径系统中显著'],
+    tagColor:'#fb7185',tagBg:'rgba(251,113,133,.1)',tagText:'Zernike Z₄₀',
+    preset:{Z_sec_sph:2.5},
+  },
+  {
+    id:'mixed',name:'混合像差',en:'Mixed Aberrations',
+    icon:'🌀',color:'#c084fc',bg:'rgba(192,132,252,.12)',
+    formula:'W = W₄₀ρ⁴+W₃₁ρ³cosθ+W₂₂ρ²cos2θ',
+    desc:'实际光学系统中多种像差同时存在的情况。球差、彗差和像散叠加后产生复杂的非对称 PSF，成像质量显著下降，需要通过优化设计逐一校正。',
+    features:['复杂非对称图样','多种特征叠加','能量高度分散','实际系统常见'],
+    tagColor:'#c084fc',tagBg:'rgba(192,132,252,.1)',tagText:'混合',
+    preset:{W040:1.5,W131:.8,W222:.6},
+  },
+  {
+    id:'highorder',name:'高阶像差',en:'High Order Aberrations',
+    icon:'🔬',color:'#fbbf24',bg:'rgba(251,191,36,.12)',
+    formula:'W₄₀ρ⁴+Z₄₀(6ρ⁴−6ρ²+1)+Z₄₄ρ⁴cos4θ',
+    desc:'初级像差校正后残余的高阶像差，包括二级球差和四叶差。在高精度光学系统（如天文望远镜、光刻物镜）中需要精确测量和校正。',
+    features:['复杂高阶衍射结构','四叶对称叠加','细密衍射环','精密系统关注点'],
+    tagColor:'#fbbf24',tagBg:'rgba(251,191,36,.1)',tagText:'高阶',
+    preset:{W040:1.0,Z_sec_sph:1.5,Z_quad:.8},
+  },
+];
+
+// Render PSF thumbnail for each card
+function renderThumbnail(canvasId, preset, N=64){
+  const cv=document.getElementById(canvasId);
+  if(!cv)return;
+  cv.width=N;cv.height=N;
+  const R=.4*N,cx=N/2,cy=N/2;
+  const re=new Float64Array(N*N),im=new Float64Array(N*N);
+  const savedS={...S};
+  // Temporarily apply preset
+  Object.keys(PRESETS.diffraction||{}).forEach(k=>S[k]=0);
+  Object.entries(preset).forEach(([k,v])=>S[k]=v);
+  for(let r=0;r<N;r++){
+    for(let c=0;c<N;c++){
+      const dx=(c-cx)/R,dy=(r-cy)/R,rho=Math.sqrt(dx*dx+dy*dy),theta=Math.atan2(dy,dx);
+      if(rho<=1){const W=wavefront(rho,theta),ph=2*Math.PI*W;re[r*N+c]=Math.cos(ph);im[r*N+c]=Math.sin(ph);}
+    }
+  }
+  // Restore
+  Object.assign(S,savedS);
+  fft2d(re,im,N,false);
+  let psfR=new Float64Array(N*N);
+  for(let i=0;i<N*N;i++)psfR[i]=re[i]*re[i]+im[i]*im[i];
+  psfR=fftshift(psfR,N);
+  let mx=0;for(let i=0;i<N*N;i++)if(psfR[i]>mx)mx=psfR[i];
+  const ctx=cv.getContext('2d'),img=ctx.createImageData(N,N);
+  const lb=1000;
+  for(let i=0;i<N*N;i++){
+    let t=psfR[i]/mx;
+    t=Math.log(1+t*lb)/Math.log(1+lb);
+    t=Math.max(0,Math.min(1,t));
+    const[r,g,b]=CM.hot(t);img.data[i*4]=r;img.data[i*4+1]=g;img.data[i*4+2]=b;img.data[i*4+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+
+function buildAberCards(){
+  const grid=document.getElementById('aber-grid');
+  ABER_DEFS.forEach(ab=>{
+    const card=document.createElement('div');
+    card.className='aber-card';
+    card.innerHTML=`
+      <div class="aber-card-head">
+        <div class="aber-icon" style="background:${ab.bg}">${ab.icon}</div>
+        <div class="aber-info">
+          <h3>${ab.name}</h3>
+          <div class="sub">${ab.en}</div>
+          <div class="formula">${ab.formula}</div>
+        </div>
+      </div>
+      <div class="aber-body">
+        <div class="aber-desc">${ab.desc}</div>
+        <div class="aber-psf-row">
+          <canvas class="aber-psf-canvas" id="thumb-${ab.id}" width="100" height="100" title="点击加载到仿真器"></canvas>
+          <div class="aber-psf-info">
+            <span class="tag" style="color:${ab.tagColor};background:${ab.tagBg};border:1px solid ${ab.tagColor}33">${ab.tagText}</span>
+            <ul>${ab.features.map(f=>`<li>${f}</li>`).join('')}</ul>
+          </div>
+        </div>
+        <button class="aber-load-btn" onclick="loadAber('${ab.id}')">▶ 加载到仿真器并跳转</button>
+      </div>`;
+    grid.appendChild(card);
+    // Render thumbnail after DOM insertion
+    setTimeout(()=>renderThumbnail('thumb-'+ab.id,ab.preset),0);
+    // Click thumbnail also loads
+    card.querySelector('.aber-psf-canvas').addEventListener('click',()=>loadAber(ab.id));
+  });
+}
+
+function loadAber(id){
+  const ab=ABER_DEFS.find(a=>a.id===id);
+  if(!ab)return;
+  applyPreset(id);
+  document.getElementById('simulator').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ════════════════════════════════════════════════════════════
+//  Init
+// ════════════════════════════════════════════════════════════
+initGL();
+init2DInteraction('ap');
+init2DInteraction('phase');
+init2DInteraction('psf');
+buildAberCards();
+render();
+</script>
+</body>
+</html>
