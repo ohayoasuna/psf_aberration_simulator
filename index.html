@@ -138,7 +138,7 @@ nav{
 .sb-green{color:var(--accent2);border-color:rgba(61,220,132,.3);background:rgba(61,220,132,.07)}
 .sb-purple{color:var(--accent4);border-color:rgba(192,132,252,.3);background:rgba(192,132,252,.07)}
 
-.sim-body{display:flex;height:680px}
+.sim-body{display:flex;min-height:600px;height:calc(100vw * 0.62);max-height:900px}
 
 /* Sidebar */
 .sim-sidebar{
@@ -223,16 +223,19 @@ input[type=range]::-webkit-slider-thumb{
 .reset-btn:hover{border-color:#ef4444;color:#ef4444}
 
 /* Main area */
-.sim-main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.sim-main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;min-height:0}
 
 /* 2D panels row */
 .panels-2d{
   display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
-  padding:8px 8px 4px;flex-shrink:0;height:38%;
+  padding:8px 8px 4px;flex-shrink:0;
+  /* 高度自适应：大屏下用 vw 计算正方形格子，小屏由 aspect-ratio 接管 */
+  height:clamp(140px, calc((100vw - 260px) * 0.30), 280px);
 }
 .cv-card{
   background:var(--card);border:1px solid var(--border);border-radius:8px;
   display:flex;flex-direction:column;overflow:hidden;min-height:0;
+  /* 大屏下固定高度由父容器决定，小屏下由 aspect-ratio 决定 */
 }
 .cv-head{
   padding:6px 10px;font-size:9.5px;font-weight:600;color:var(--text2);
@@ -247,6 +250,7 @@ input[type=range]::-webkit-slider-thumb{
 canvas.img-cv{
   border-radius:2px;image-rendering:pixelated;display:block;
   position:absolute;transform-origin:center center;
+  /* 自适应容器大小：通过JS动态设置 CSS width/height 为容器大小 */
 }
 .cv-hint{
   position:absolute;bottom:4px;right:5px;font-size:8px;color:var(--text3);
@@ -266,7 +270,8 @@ canvas.img-cv{
 /* 3D panel */
 .panel3d{
   flex:1;margin:0 8px 0;background:var(--card);border:1px solid var(--border);
-  border-radius:8px;display:flex;flex-direction:column;overflow:hidden;min-height:0;position:relative;
+  border-radius:8px;display:flex;flex-direction:column;overflow:hidden;
+  min-height:180px;position:relative;
 }
 .panel3d-head{
   padding:7px 12px;font-size:10.5px;font-weight:600;color:var(--text2);
@@ -394,17 +399,149 @@ footer{
 footer a{color:var(--accent);text-decoration:none}
 footer a:hover{text-decoration:underline}
 
-/* ── Responsive ── */
-@media(max-width:900px){
-  .sim-body{flex-direction:column;height:auto}
-  .sim-sidebar{width:100%;height:auto;border-right:none;border-bottom:1px solid var(--border)}
-  .sim-main{height:700px}
-  nav .nav-links{display:none}
+/* 大屏下侧边栏始终展开 */
+@media(min-width:901px){
+  .ss-collapse-btn{display:none !important}
+  .ss-collapsible{display:block !important}
 }
+
+/* ── MTF Panel ── */
+.mtf-panel{
+  margin:0 8px 6px;background:var(--card);border:1px solid var(--border);
+  border-radius:8px;overflow:hidden;flex-shrink:0;
+  /* MTF面板高度自适应：最小120px，最大220px */
+}
+.mtf-head{
+  padding:7px 12px;font-size:10.5px;font-weight:600;color:var(--text2);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;
+  background:var(--card2);
+}
+.mtf-head-l{display:flex;align-items:center;gap:6px}
+.mtf-ctrls{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.mtf-body{display:flex;gap:0;height:clamp(120px,14vw,180px)}
+.mtf-canvas-wrap{flex:1;position:relative;min-width:0}
+#cv-mtf{display:block;width:100%;height:100%;cursor:crosshair}
+.mtf-info{
+  width:150px;flex-shrink:0;border-left:1px solid var(--border);
+  padding:10px 12px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;
+}
+.mtf-info::-webkit-scrollbar{width:3px}
+.mtf-kv{display:flex;flex-direction:column;gap:1px}
+.mtf-kv .k{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px}
+.mtf-kv .v{font-size:12px;font-weight:600;font-family:'Courier New',monospace;color:var(--accent2)}
+.mtf-legend{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.mtf-leg-row{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--text2)}
+.mtf-leg-line{width:18px;height:2px;border-radius:1px;flex-shrink:0}
+.mtf-tooltip{
+  position:absolute;pointer-events:none;display:none;
+  background:rgba(7,9,15,.9);border:1px solid var(--border2);
+  border-radius:5px;padding:5px 8px;font-size:10px;color:var(--text);
+  white-space:nowrap;z-index:10;
+}
+
+/* ── Responsive ── */
+
+/* ---- 平板/小屏 (<= 900px) ---- */
+@media(max-width:900px){
+  nav .nav-links{display:none}
+  /* ── 手机/平板：整体布局改为纵向堆叠，去除固定高度和overflow裁剪 ── */
+  .sim-wrapper{overflow:visible !important}
+  .sim-body{
+    flex-direction:column;
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+  }
+  .sim-sidebar{
+    width:100%;max-height:none;
+    border-right:none;border-bottom:1px solid var(--border);
+  }
+  /* 侧边栏折叠控制 */
+  .ss-collapse-btn{display:flex !important}
+  .ss-collapsible{display:none !important}
+  .ss-collapsible.open{display:block !important}
+  /* sim-main 去掉 overflow:hidden，让内容自然撑开 */
+  .sim-main{
+    height:auto !important;
+    min-height:0 !important;
+    overflow:visible !important;
+  }
+  /* 2D 面板：平板横向三列，每格正方形 */
+  .panels-2d{
+    grid-template-columns:repeat(3,1fr);
+    height:auto;
+    padding:6px 6px 4px;
+  }
+  .cv-card{aspect-ratio:1/1;min-height:0}
+  /* 3D 面板高度自适应 */
+  .panel3d{flex:none;height:clamp(240px,55vw,420px);margin:0 6px 0}
+  /* MTF 面板 */
+  .mtf-panel{margin:0 6px 6px}
+  .mtf-body{height:clamp(130px,18vw,170px)}
+  .mtf-canvas-wrap{height:100%}
+  .mtf-info{width:120px;padding:8px 10px}
+  /* 状态栏换行 */
+  .statusbar{flex-wrap:wrap;gap:8px 14px;padding:6px 12px}
+}
+
+/* ---- 手机竖屏 (<= 600px) ---- */
 @media(max-width:600px){
-  .hero{padding:48px 20px 40px}
-  .section{padding:40px 16px}
-  .panels-2d{grid-template-columns:1fr;height:auto}
+  .hero{padding:48px 16px 36px}
+  .section{padding:36px 12px}
+  /* 侧边栏控制 */
+  .ss-collapse-btn{display:flex !important}
+  /* 2D 面板：手机上单列，每格正方形 */
+  .panels-2d{
+    grid-template-columns:1fr !important;
+    height:auto;
+    padding:6px 6px 4px;
+    gap:6px;
+  }
+  .cv-card{aspect-ratio:1/1;min-height:0}
+  /* 3D 面板 */
+  .panel3d{flex:none;height:clamp(200px,80vw,360px);margin:0 6px 0}
+  /* MTF */
+  .mtf-body{flex-direction:column;height:auto}
+  .mtf-canvas-wrap{
+    height:clamp(130px,35vw,200px);
+    min-height:130px;
+    flex-shrink:0;
+  }
+  .mtf-info{
+    width:100%;border-left:none;border-top:1px solid var(--border);
+    flex-direction:row;flex-wrap:wrap;gap:8px 16px;padding:8px 12px;
+  }
+  .mtf-kv{min-width:80px}
+  .mtf-legend{flex-direction:row;flex-wrap:wrap;margin-top:0}
+  /* 状态栏 */
+  .statusbar{font-size:9px;gap:6px 10px;padding:5px 10px}
+  /* 3D控制按鈕换行 */
+  .panel3d-head{flex-wrap:wrap;gap:4px}
+  .panel3d-ctrls{flex-wrap:wrap}
+  /* 导航 */
+  nav{padding:0 14px}
+  .nav-logo{font-size:13px}
+  /* Hero */
+  .hero-stats{gap:20px}
+  .hero-stat .n{font-size:22px}
+  /* 像差卡片 */
+  .aber-grid{grid-template-columns:1fr}
+  /* 操作说明 */
+  .instr-grid{grid-template-columns:1fr}
+  /* 参考表横向滚动 */
+  .qref-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* 手机端同样去除overflow裁剪 */
+  .sim-wrapper{overflow:visible !important}
+  .sim-main{overflow:visible !important}
+}
+
+/* ---- 超小屏 (<= 380px) ---- */
+@media(max-width:380px){
+  .panels-2d{gap:4px;padding:4px 4px 3px}
+  .panel3d{flex:none;height:clamp(180px,85vw,300px)}
+  .sim-topbar{padding:8px 12px}
+  .sim-badges{gap:4px}
+  .sim-badge{font-size:8.5px;padding:1px 6px}
 }
 </style>
 </head>
@@ -494,6 +631,12 @@ footer a:hover{text-decoration:underline}
     <div class="sim-body">
       <!-- Sidebar -->
       <div class="sim-sidebar">
+        <!-- 移动端折叠按钮 -->
+        <div class="ss-collapse-btn" id="ss-collapse-btn" onclick="toggleSidebar()" style="display:none;padding:8px 14px;cursor:pointer;border-bottom:1px solid var(--border);align-items:center;justify-content:space-between;background:var(--card2)">
+          <span style="font-size:11px;font-weight:600;color:var(--text)">参数控制面板</span>
+          <span id="ss-collapse-icon" style="font-size:14px;color:var(--text2);transition:transform .2s">▼</span>
+        </div>
+        <div class="ss-collapsible" id="ss-collapsible">
         <div class="ss-sec">
           <div class="ss-t">孔径类型</div>
           <div class="ap-row">
@@ -587,6 +730,7 @@ footer a:hover{text-decoration:underline}
         <div class="ss-sec">
           <button class="reset-btn" onclick="resetAll()">↺ 重置所有参数</button>
         </div>
+        </div><!-- /ss-collapsible -->
       </div>
 
       <!-- Main -->
@@ -637,6 +781,38 @@ footer a:hover{text-decoration:underline}
           <div class="hint3d">左键旋转 · 滚轮缩放 · 右键平移</div>
         </div>
 
+        <!-- MTF Panel -->
+        <div class="mtf-panel">
+          <div class="mtf-head">
+            <div class="mtf-head-l">
+              <span class="cv-dot" style="background:#fbbf24"></span>
+              <span>MTF 调制传递函数曲线</span>
+            </div>
+            <div class="mtf-ctrls">
+              <span style="font-size:9px;color:var(--text3)">显示：</span>
+              <button class="ctrl-btn on" id="mtf-btn-radial" onclick="setMtfMode('radial',this)">径向均值</button>
+              <button class="ctrl-btn" id="mtf-btn-hv" onclick="setMtfMode('hv',this)">水平/垂直</button>
+              <button class="ctrl-btn" id="mtf-btn-diag" onclick="setMtfMode('diag',this)">对角线</button>
+              <button class="ctrl-btn" id="mtf-btn-all" onclick="setMtfMode('all',this)">全部</button>
+              <span style="margin-left:4px;font-size:9px;color:var(--text3)">截止频率：</span>
+              <span id="st-mtf-cutoff" style="font-size:10px;font-family:'Courier New',monospace;color:#fbbf24">—</span>
+            </div>
+          </div>
+          <div class="mtf-body">
+            <div class="mtf-canvas-wrap">
+              <canvas id="cv-mtf"></canvas>
+              <div class="mtf-tooltip" id="mtf-tooltip"></div>
+            </div>
+            <div class="mtf-info">
+              <div class="mtf-kv"><div class="k">截止频率 (50%)</div><div class="v" id="mtf-v-50">—</div></div>
+              <div class="mtf-kv"><div class="k">截止频率 (20%)</div><div class="v" id="mtf-v-20">—</div></div>
+              <div class="mtf-kv"><div class="k">截止频率 (10%)</div><div class="v" id="mtf-v-10">—</div></div>
+              <div class="mtf-kv"><div class="k">Nyquist MTF</div><div class="v" id="mtf-v-nyq">—</div></div>
+              <div class="mtf-legend" id="mtf-legend"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="statusbar">
           <div class="st-i"><span>网格</span><span class="v" id="st-grid">256×256</span></div>
           <div class="st-i"><span>孔径</span><span class="v" id="st-ap">圆形</span></div>
@@ -662,7 +838,7 @@ footer a:hover{text-decoration:underline}
 <!-- ═══ INSTRUCTIONS ═══ -->
 <section class="section" id="instructions" style="background:linear-gradient(to bottom,transparent,rgba(79,163,232,.03),transparent)">
   <div class="section-hd">
-    <h2>操作说明</h2>
+    <h2>参考表</h2>
     <p>本仿真器支持鼠标、触摸板和触摸屏操作，所有交互均实时响应，无需网络连接。</p>
   </div>
   <div class="instr-grid">
@@ -741,8 +917,8 @@ footer a:hover{text-decoration:underline}
     <h2>像差参数快速参考</h2>
     <p>下表汇总了各像差项的符号、表达式、典型 PSF 形态及其在光学设计中的物理来源。</p>
   </div>
-  <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden">
-    <table class="qref-table">
+  <div class="qref-wrap" style="background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+    <table class="qref-table" style="min-width:600px">
       <thead>
         <tr>
           <th>像差名称</th><th>符号</th><th>波前表达式</th><th>类型</th><th>PSF 形态</th><th>物理来源</th>
@@ -1022,10 +1198,15 @@ function computePSF(){
 // ════════════════════════════════════════════════════════════
 function setCanvasData(id,N,fillFn){
   const cv=document.getElementById('cv-'+id);
+  const wrap=cv.parentElement;
   const saved=cv.style.transform;
   cv.width=N;cv.height=N;
   cv.style.transform=saved;
-  cv.style.width=N+'px';cv.style.height=N+'px';
+  // 自适应容器：取容器可用区域为显示尺寸
+  // 如果 wrap 高度远大于宽度（手机单列布局），以宽度为准做正方形
+  const wrapW=wrap.clientWidth-4, wrapH=wrap.clientHeight-4;
+  const displaySize=Math.max(32, wrapH>wrapW*1.5 ? wrapW : Math.min(wrapW, wrapH));
+  cv.style.width=displaySize+'px';cv.style.height=displaySize+'px';
   const ctx=cv.getContext('2d'),img=ctx.createImageData(N,N);
   fillFn(img.data);ctx.putImageData(img,0,0);
 }
@@ -1096,10 +1277,29 @@ function init2DInteraction(id){
     if(e.touches.length===1){v.dragging=true;v.lastX=e.touches[0].clientX;v.lastY=e.touches[0].clientY;}
     else if(e.touches.length===2){v.dragging=false;const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;tDist0=Math.sqrt(dx*dx+dy*dy);tScale0=v.scale;}
   },{passive:false});
+  let tCx0=0,tCy0=0,tTx0=0,tTy0=0;
+  wrap.addEventListener('touchstart',e=>{
+    if(e.touches.length===2){
+      const rect=wrap.getBoundingClientRect();
+      tCx0=(e.touches[0].clientX+e.touches[1].clientX)/2-rect.left-rect.width/2;
+      tCy0=(e.touches[0].clientY+e.touches[1].clientY)/2-rect.top-rect.height/2;
+      tTx0=v.tx;tTy0=v.ty;
+    }
+  },{passive:false});
   wrap.addEventListener('touchmove',e=>{
     e.preventDefault();
     if(e.touches.length===1&&v.dragging){v.tx+=e.touches[0].clientX-v.lastX;v.ty+=e.touches[0].clientY-v.lastY;v.lastX=e.touches[0].clientX;v.lastY=e.touches[0].clientY;applyView2D(id);}
-    else if(e.touches.length===2){const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;const d=Math.sqrt(dx*dx+dy*dy);v.scale=Math.max(.5,Math.min(20,tScale0*d/tDist0));applyView2D(id);}
+    else if(e.touches.length===2){
+      const dx=e.touches[0].clientX-e.touches[1].clientX,dy=e.touches[0].clientY-e.touches[1].clientY;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      const ns=Math.max(.5,Math.min(20,tScale0*d/tDist0));
+      const ratio=ns/tScale0;
+      // 以双指中心为缩放原点
+      v.tx=tCx0+(tTx0-tCx0)*ratio;
+      v.ty=tCy0+(tTy0-tCy0)*ratio;
+      v.scale=ns;
+      applyView2D(id);
+    }
   },{passive:false});
   wrap.addEventListener('touchend',()=>{v.dragging=false;});
   wrap.addEventListener('dblclick',()=>resetView2D(id));
@@ -1237,10 +1437,38 @@ function render(){
   const t0=performance.now();
   const{psfN,aperArr,phaseArr,N}=computePSF();
   lastPSF={psfN,N};
+  // 缓存供 resize 时重绘使用
+  window._lastPsfData={psfN,aperArr,phaseArr,N};
   draw2D(psfN,aperArr,phaseArr,N);
   update3DMesh(psfN,N);
   drawGL();
+  drawMTF(psfN,N);
   document.getElementById('st-time').textContent=(performance.now()-t0).toFixed(1)+' ms';
+}
+
+// ════════════════════════════════════════════════════════════
+//  Mobile Sidebar Toggle
+// ════════════════════════════════════════════════════════════
+let _sidebarOpen=false;
+function toggleSidebar(){
+  _sidebarOpen=!_sidebarOpen;
+  const col=document.getElementById('ss-collapsible');
+  const icon=document.getElementById('ss-collapse-icon');
+  if(col)col.classList.toggle('open',_sidebarOpen);
+  if(icon)icon.style.transform=_sidebarOpen?'rotate(180deg)':'';
+}
+// 在移动端默认展开侧边栏
+function initMobileSidebar(){
+  if(window.innerWidth<=900){
+    // 小屏默认折叠
+    _sidebarOpen=false;
+    const col=document.getElementById('ss-collapsible');
+    if(col)col.classList.remove('open');
+  } else {
+    // 大屏始终展开
+    const col=document.getElementById('ss-collapsible');
+    if(col){col.classList.add('open');col.style.display='';}
+  }
 }
 
 // ════════════════════════════════════════════════════════════
@@ -1283,7 +1511,17 @@ function applyPreset(name){
   render();
 }
 
-window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(()=>drawGL(),80);});
+window.addEventListener('resize',()=>{
+  clearTimeout(window._rt);
+  window._rt=setTimeout(()=>{
+    drawGL();
+    if(window._lastPsfData){
+      const{psfN,aperArr,phaseArr,N}=window._lastPsfData;
+      draw2D(psfN,aperArr,phaseArr,N);
+      if(typeof drawMTF==='function')drawMTF(psfN,N);
+    }
+  },80);
+});
 
 // ════════════════════════════════════════════════════════════
 //  Aberration Cards
@@ -1448,6 +1686,233 @@ function loadAber(id){
 }
 
 // ════════════════════════════════════════════════════════════
+//  MTF Computation & Drawing
+// ════════════════════════════════════════════════════════════
+let mtfMode='radial';
+function setMtfMode(m,btn){
+  mtfMode=m;
+  ['radial','hv','diag','all'].forEach(k=>{
+    const b=document.getElementById('mtf-btn-'+k);
+    if(b)b.classList.toggle('on',k===m);
+  });
+  if(lastPSF)drawMTF(lastPSF.psfN,lastPSF.N);
+}
+
+// Compute 1D MTF profile along a direction (angle in radians)
+// Returns array of length N/2 with MTF values [0..1]
+function mtfProfile(psfN,N,angle){
+  const cx=N/2,cy=N/2;
+  const half=Math.floor(N/2);
+  const vals=new Array(half).fill(0);
+  const cnts=new Array(half).fill(0);
+  const cos=Math.cos(angle),sin=Math.sin(angle);
+  // Sample along the line through center at given angle
+  // Use both positive and negative directions for averaging
+  for(let s=-half+1;s<half;s++){
+    const x=Math.round(cx+s*cos),y=Math.round(cy+s*sin);
+    if(x<0||x>=N||y<0||y>=N)continue;
+    const d=Math.abs(s);
+    if(d<half){vals[d]+=psfN[y*N+x];cnts[d]++;}
+  }
+  // Build raw profile
+  const prof=new Array(half);
+  for(let i=0;i<half;i++)prof[i]=cnts[i]>0?vals[i]/cnts[i]:0;
+  // OTF = FT of PSF slice (Wiener-Khinchin: MTF = |FT(PSF)|)
+  // Simpler approach: use the PSF profile directly as LSF approximation,
+  // then take absolute value of its 1D FFT as MTF
+  const re=new Float64Array(half*2),im=new Float64Array(half*2);
+  // Mirror the profile for symmetric FFT input
+  for(let i=0;i<half;i++){re[i]=prof[i];re[half*2-1-i]=prof[i];}
+  fft1d(re,im,false);
+  const mtf=new Float64Array(half);
+  for(let i=0;i<half;i++)mtf[i]=Math.sqrt(re[i]*re[i]+im[i]*im[i]);
+  // Normalize so MTF[0]=1
+  const m0=mtf[0]||1;
+  for(let i=0;i<half;i++)mtf[i]=Math.min(1,mtf[i]/m0);
+  return mtf;
+}
+
+// Radial average MTF
+function mtfRadial(psfN,N){
+  const cx=N/2,cy=N/2,half=Math.floor(N/2);
+  const sum=new Float64Array(half),cnt=new Float64Array(half);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const r=Math.round(Math.sqrt((x-cx)**2+(y-cy)**2));
+    if(r<half){sum[r]+=psfN[y*N+x];cnt[r]++;}
+  }
+  const prof=new Float64Array(half);
+  for(let i=0;i<half;i++)prof[i]=cnt[i]>0?sum[i]/cnt[i]:0;
+  // 1D FFT of radial profile
+  const sz=half*2;
+  const re=new Float64Array(sz),im=new Float64Array(sz);
+  for(let i=0;i<half;i++){re[i]=prof[i];re[sz-1-i]=prof[i];}
+  fft1d(re,im,false);
+  const mtf=new Float64Array(half);
+  for(let i=0;i<half;i++)mtf[i]=Math.sqrt(re[i]*re[i]+im[i]*im[i]);
+  const m0=mtf[0]||1;
+  for(let i=0;i<half;i++)mtf[i]=Math.min(1,mtf[i]/m0);
+  return mtf;
+}
+
+function findCutoff(mtf,thresh){
+  for(let i=1;i<mtf.length;i++)if(mtf[i]<=thresh){
+    // Linear interpolation
+    const t=(thresh-mtf[i-1])/(mtf[i]-mtf[i-1]);
+    return (i-1+t)/(mtf.length-1);
+  }
+  return 1.0;
+}
+
+const MTF_SERIES=[
+  {key:'radial', label:'径向均值', color:'#fbbf24', dash:[]},
+  {key:'h',      label:'水平 (0°)',   color:'#4fa3e8', dash:[]},
+  {key:'v',      label:'垂直 (90°)',  color:'#3ddc84', dash:[4,3]},
+  {key:'d1',     label:'对角 (45°)',  color:'#f97316', dash:[2,3]},
+  {key:'d2',     label:'对角 (135°)', color:'#c084fc', dash:[6,3]},
+];
+
+function drawMTF(psfN,N){
+  const cv=document.getElementById('cv-mtf');
+  const wrap=cv.parentElement;
+  const W=wrap.clientWidth||400;
+  // 确保最小高度：如果 wrap 高度为0（尚未渲染）则用130px
+  const H=Math.max(wrap.clientHeight||0, 130);
+  cv.width=W;cv.height=H;
+  const ctx=cv.getContext('2d');
+  const PAD={l:42,r:12,t:14,b:32};
+  const pw=W-PAD.l-PAD.r,ph=H-PAD.t-PAD.b;
+
+  // Compute all MTF curves
+  const curves={
+    radial:mtfRadial(psfN,N),
+    h:mtfProfile(psfN,N,0),
+    v:mtfProfile(psfN,N,Math.PI/2),
+    d1:mtfProfile(psfN,N,Math.PI/4),
+    d2:mtfProfile(psfN,N,3*Math.PI/4),
+  };
+  const half=curves.radial.length;
+
+  // Determine which series to show
+  let show=[];
+  if(mtfMode==='radial')show=['radial'];
+  else if(mtfMode==='hv')show=['h','v'];
+  else if(mtfMode==='diag')show=['d1','d2'];
+  else show=['radial','h','v','d1','d2'];
+
+  // Background
+  ctx.fillStyle='#0d1117';ctx.fillRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle='rgba(30,45,66,.8)';ctx.lineWidth=1;
+  // Horizontal grid lines at 0.2 intervals
+  for(let v=0;v<=1;v+=0.2){
+    const y=PAD.t+ph*(1-v);
+    ctx.beginPath();ctx.moveTo(PAD.l,y);ctx.lineTo(PAD.l+pw,y);ctx.stroke();
+  }
+  // Vertical grid lines at 0.25 intervals
+  for(let u=0;u<=1;u+=0.25){
+    const x=PAD.l+pw*u;
+    ctx.beginPath();ctx.moveTo(x,PAD.t);ctx.lineTo(x,PAD.t+ph);ctx.stroke();
+  }
+
+  // Reference lines
+  // MTF=0.5 dashed
+  ctx.strokeStyle='rgba(251,191,36,.25)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  const y50=PAD.t+ph*0.5;
+  ctx.beginPath();ctx.moveTo(PAD.l,y50);ctx.lineTo(PAD.l+pw,y50);ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Axes labels
+  ctx.fillStyle='#4d6a85';ctx.font='9px Segoe UI,sans-serif';ctx.textAlign='right';
+  for(let v=0;v<=1;v+=0.2){
+    const y=PAD.t+ph*(1-v);
+    ctx.fillText(v.toFixed(1),PAD.l-4,y+3);
+  }
+  ctx.textAlign='center';
+  for(let u=0;u<=1;u+=0.25){
+    const x=PAD.l+pw*u;
+    ctx.fillText((u).toFixed(2),x,PAD.t+ph+14);
+  }
+  // Axis titles
+  ctx.fillStyle='#8ba8c4';ctx.font='9.5px Segoe UI,sans-serif';
+  ctx.textAlign='center';
+  ctx.fillText('归一化空间频率 (单位: Nyquist)',PAD.l+pw/2,H-3);
+  ctx.save();ctx.translate(10,PAD.t+ph/2);ctx.rotate(-Math.PI/2);
+  ctx.fillText('MTF',0,0);ctx.restore();
+
+  // Draw curves
+  show.forEach(key=>{
+    const s=MTF_SERIES.find(x=>x.key===key);
+    const mtf=curves[key];
+    ctx.strokeStyle=s.color;ctx.lineWidth=1.8;ctx.setLineDash(s.dash);
+    ctx.beginPath();
+    for(let i=0;i<half;i++){
+      const x=PAD.l+pw*(i/(half-1));
+      const y=PAD.t+ph*(1-Math.max(0,Math.min(1,mtf[i])));
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // Update legend
+  const leg=document.getElementById('mtf-legend');
+  leg.innerHTML='';
+  show.forEach(key=>{
+    const s=MTF_SERIES.find(x=>x.key===key);
+    const row=document.createElement('div');row.className='mtf-leg-row';
+    const line=document.createElement('div');line.className='mtf-leg-line';
+    line.style.background=s.color;
+    if(s.dash.length)line.style.backgroundImage=`repeating-linear-gradient(90deg,${s.color} 0,${s.color} 4px,transparent 4px,transparent 7px)`;
+    row.appendChild(line);
+    const lbl=document.createElement('span');lbl.textContent=s.label;
+    row.appendChild(lbl);
+    leg.appendChild(row);
+  });
+
+  // Update stats using radial MTF
+  const rad=curves.radial;
+  const c50=findCutoff(rad,.5),c20=findCutoff(rad,.2),c10=findCutoff(rad,.1);
+  const nyqMtf=rad[Math.floor(half*0.5)];
+  document.getElementById('mtf-v-50').textContent=c50<1?(c50*100).toFixed(1)+'%':'>50%';
+  document.getElementById('mtf-v-20').textContent=c20<1?(c20*100).toFixed(1)+'%':'>50%';
+  document.getElementById('mtf-v-10').textContent=c10<1?(c10*100).toFixed(1)+'%':'>50%';
+  document.getElementById('mtf-v-nyq').textContent=(nyqMtf*100).toFixed(1)+'%';
+  document.getElementById('st-mtf-cutoff').textContent=(c50*100).toFixed(1)+'% Nyq';
+
+  // Tooltip on hover
+  cv._mtfCurves=curves;cv._mtfShow=show;cv._mtfPad=PAD;cv._mtfPW=pw;cv._mtfPH=ph;cv._mtfHalf=half;
+}
+
+// MTF tooltip interaction
+document.addEventListener('DOMContentLoaded',()=>{
+  const cv=document.getElementById('cv-mtf');
+  const tip=document.getElementById('mtf-tooltip');
+  if(!cv||!tip)return;
+  cv.addEventListener('mousemove',e=>{
+    if(!cv._mtfCurves)return;
+    const rect=cv.getBoundingClientRect();
+    const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+    const {_mtfPad:P,_mtfPW:pw,_mtfPH:ph,_mtfHalf:half,_mtfCurves:curves,_mtfShow:show}=cv;
+    if(mx<P.l||mx>P.l+pw||my<P.t||my>P.t+ph){tip.style.display='none';return;}
+    const u=(mx-P.l)/pw;
+    const idx=Math.round(u*(half-1));
+    if(idx<0||idx>=half){tip.style.display='none';return;}
+    let html=`<b>频率: ${(u*100).toFixed(1)}% Nyq</b><br>`;
+    show.forEach(key=>{
+      const s=MTF_SERIES.find(x=>x.key===key);
+      const v=curves[key][idx];
+      html+=`<span style="color:${s.color}">${s.label}: ${(v*100).toFixed(1)}%</span><br>`;
+    });
+    tip.innerHTML=html;
+    tip.style.display='block';
+    const tx=mx+12,ty=my-10;
+    tip.style.left=tx+'px';tip.style.top=ty+'px';
+  });
+  cv.addEventListener('mouseleave',()=>{tip.style.display='none';});
+});
+
+// ════════════════════════════════════════════════════════════
 //  Init
 // ════════════════════════════════════════════════════════════
 initGL();
@@ -1455,6 +1920,7 @@ init2DInteraction('ap');
 init2DInteraction('phase');
 init2DInteraction('psf');
 buildAberCards();
+initMobileSidebar();
 render();
 </script>
 </body>
